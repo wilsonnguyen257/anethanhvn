@@ -43,6 +43,7 @@ const translations = {
   'admin.gallery.error_delete': 'Không thể xóa hình ảnh',
   'admin.gallery.upload_success': 'Đã tải ảnh lên.',
   'admin.gallery.update_success': 'Đã lưu thay đổi.',
+  'admin.gallery.untitled': 'Chưa có tên — bấm “Sửa” để đặt tên',
   'admin.gallery.delete_success': 'Đã xóa ảnh.',
     'admin.login': 'Đăng nhập Admin',
     'admin.dashboard': 'Quản trị Website',
@@ -112,6 +113,7 @@ const translations = {
   'gallery.filter_mass': 'Thánh lễ',
   'gallery.filter_events': 'Sự kiện',
   'gallery.filter_youth': 'Giới trẻ',
+  'gallery.photo': 'Ảnh',
     
     // Homepage
     'home.title': 'Cộng Đoàn Công Giáo Việt Nam Thánh Anê Lê Thị Thành',
@@ -536,6 +538,7 @@ const translations = {
   'admin.gallery.error_delete': 'Failed to delete image',
   'admin.gallery.upload_success': 'Photo uploaded.',
   'admin.gallery.update_success': 'Changes saved.',
+  'admin.gallery.untitled': 'No name yet — press “Edit” to add one',
   'admin.gallery.delete_success': 'Photo removed.',
     'admin.login': 'Admin Login',
     'admin.dashboard': 'Website Admin',
@@ -605,6 +608,7 @@ const translations = {
   'gallery.filter_mass': 'Mass',
   'gallery.filter_events': 'Events',
   'gallery.filter_youth': 'Youth',
+  'gallery.photo': 'Photo',
     
     // Homepage
     'home.title': 'Vietnamese Catholic Community St Ane Le Thi Thanh',

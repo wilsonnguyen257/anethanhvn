@@ -72,6 +72,10 @@ export default function Gallery() {
 
   const clearFilters = () => setCategoryFilter('all');
 
+  // Photos from the old gallery list were saved without a name.
+  const fmtDate = (ms: number) => new Date(ms).toLocaleDateString(language === 'vi' ? 'vi-VN' : 'en-US');
+  const photoLabel = (img: GalleryItem) => img.name || `${t('gallery.photo')} ${fmtDate(img.created)}`;
+
   return (
     <div className="bg-surface">
       <SEO
@@ -153,7 +157,7 @@ export default function Gallery() {
                         role="button"
                         tabIndex={0}
                         aria-haspopup="dialog"
-                        aria-label={img.name}
+                        aria-label={photoLabel(img)}
                         className="group card !p-0 overflow-hidden cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
                         onClick={() => setLightboxImg(img)}
                         onKeyDown={(e) => {
@@ -166,18 +170,20 @@ export default function Gallery() {
                         <div className="h-[200px] bg-slate-200 overflow-hidden relative">
                           <img
                             src={img.thumbnailUrl || img.url}
-                            alt={img.name}
+                            alt={photoLabel(img)}
                             className="w-full h-full object-cover"
                             loading="lazy"
                           />
                         </div>
 
                         <div className="px-4 py-3 border-t border-slate-200 text-center">
-                          <p className="text-sm font-semibold text-slate-800 line-clamp-1" title={img.name}>
-                            {img.name}
-                          </p>
-                          <p className="nums-lining text-sm text-slate-600 mt-0.5">
-                            {new Date(img.created).toLocaleDateString(language === 'vi' ? 'vi-VN' : 'en-US')}
+                          {img.name && (
+                            <p className="text-sm font-semibold text-slate-800 line-clamp-1 mb-0.5" title={img.name}>
+                              {img.name}
+                            </p>
+                          )}
+                          <p className="nums-lining text-sm text-slate-600">
+                            {fmtDate(img.created)}
                           </p>
                         </div>
                       </div>
@@ -204,7 +210,7 @@ export default function Gallery() {
             ref={lightboxRef}
             role="dialog"
             aria-modal="true"
-            aria-label={lightboxImg.name}
+            aria-label={photoLabel(lightboxImg)}
             tabIndex={-1}
             onClick={(e) => e.stopPropagation()}
             className="w-full max-w-[900px] bg-slate-100 rounded-2xl p-6 flex flex-col gap-4 shadow-[0_2px_6px_rgba(2,2,2,0.14),0_12px_32px_rgba(2,2,2,0.10)]"
@@ -212,12 +218,12 @@ export default function Gallery() {
             <div className="h-[420px] rounded-lg bg-surface border border-slate-200 flex items-center justify-center overflow-hidden">
               <img
                 src={lightboxImg.url}
-                alt={lightboxImg.name}
+                alt={photoLabel(lightboxImg)}
                 className="max-w-full max-h-full object-contain"
               />
             </div>
             <div className="flex items-center gap-4">
-              <p className="text-sm text-slate-600 truncate">{lightboxImg.name}</p>
+              <p className="text-sm text-slate-600 truncate">{photoLabel(lightboxImg)}</p>
               <button
                 onClick={() => setLightboxImg(null)}
                 className="btn btn-outline !py-2 !px-4 text-sm ml-auto shrink-0"
