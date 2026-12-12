@@ -257,7 +257,24 @@ Borders are 1px solid in `{colors.border}` at rest, 1px solid in `{colors.primar
 
 **Badges.** `badge-season` marks a liturgical-season or festival highlight (gold tint, ink text). `badge-success` marks a completed action (sage-filled). Both are pills, both are `label-caps` type, and both should be rare enough on a page that seeing one means something.
 
-**Admin dashboard.** Every token above applies identically in `/admin/*`. The dashboard is not a separate visual product — the recent work to bring the admin forms in line with the public site's look is the correct direction and this file is what "in line" now means concretely.
+**Admin dashboard.** Every token above applies identically in `/admin/*`. The dashboard is not a separate visual product; it uses the same colours, type sizes and buttons. Its layout rules are in **Admin** below.
+
+## Admin
+
+The people who update the site are parish volunteers, often on a phone, often not technical. These rules come from the UI/UX Pro Max skill's guidance for admin tools (an app shell with a sidebar, a list with a toolbar, a detail form; confirm before destroying; say when something worked; empty states that say what to do) applied to them. Shared pieces live in `components/admin/AdminUI.tsx`.
+
+- **Its own frame.** The public header and footer are not shown under `/admin`. Desktop has a white left sidebar: logo and "Quản trị Website", one 48px row per section with an icon beside the word, then "Xem trang", the language switch, who is signed in, and "Đăng xuất". A red count beside "Tin nhắn" says how many messages wait for a reply.
+- **Phone tab bar.** Fixed at the bottom, 64px, at most five tabs so every label stays readable: Tổng quan, Sự kiện, Lời Chúa, Tin nhắn, and "Khác" (More), which opens a sheet with Hình ảnh, Ban mục vụ, the language switch and Đăng xuất. Never label it "Thêm": that word already means "Add" on every page.
+- **Dashboard first.** The overview opens with the two most common jobs as big cards ("Thêm sự kiện", "Viết bài Lời Chúa"), then four numbers (two per row on a phone), upcoming events and waiting messages.
+- **List first, form on demand.** A section opens on its list with one primary button at the top right ("Thêm sự kiện", "Viết bài mới"). The form opens only when adding or editing, with a "← Quay lại danh sách" link above it, and closes after saving. Never show an empty form above the list.
+- **Forms.** Group fields into cards (the basics; the text; the picture; links). Required fields say "(bắt buộc)" in words; optional sections say "Không bắt buộc". Each field has a visible label above it, a plain example as placeholder and, where the format matters, a hint under it ("Ví dụ: 5:00 PM"). Save and Cancel live in a bar that stays at the bottom of the screen while the form scrolls, Save on the right and widest on a phone. The save button names the result ("Đăng sự kiện", "Lưu thay đổi"), not "Submit".
+- **Unsaved work.** Leaving a form with changes (the back link, Cancel, reload, closing the tab) asks first.
+- **Filters, not buttons.** Two views of one list (Đang hiển thị / Lưu trữ; Chờ trả lời / Đã trả lời) are one segmented control with a count in each half, never two primary buttons.
+- **Rows.** On a desktop, a table with 15–17px text and real buttons for actions (`.btn-sm`, 44px). Below `lg`, each row becomes a card with its actions as full-width buttons. Dates are written out ("Thứ Năm, 24 tháng 12, 2026"), never `2026-12-24`.
+- **Destructive actions.** Archive and delete use `.btn-danger` (red text and edge on white) and always confirm in words that say what happens and whether it can be undone. Delete-forever and "remove a person" sit one step further away (in the archive tab, inside the edit form) than everyday actions.
+- **Feedback.** Every save, archive, restore, upload and delete ends with a short toast in the admin's language. Busy buttons show a spinner and say what they are doing ("Đang lưu...").
+- **Nothing on hover only.** Every action is visible without a mouse; a phone has no hover.
+- **Empty states.** Say what is missing and offer the next step as a button ("Chưa có sự kiện nào" + "Thêm sự kiện"). A search with no results offers "Xóa tìm kiếm".
 
 ## Do's and Don'ts
 
@@ -273,3 +290,5 @@ Borders are 1px solid in `{colors.border}` at rest, 1px solid in `{colors.primar
 - **Don't** encode event status (cancelled, sold out, happening now) with color alone — pair it with a label or icon. Status should always be readable without relying on color perception at all.
 - **Do** hold the admin dashboard to the exact same tokens as the public site — same radius scale, same shadow rules, same type. It should never visibly diverge again.
 - **Don't** retire `.hover-lift` by deleting the class and leaving call sites broken — replace each usage with the plain color/border hover transition before removing it.
+- **Don't** put an always-open "add new" form above an admin list, or a page's save button in a separate card from its form. The list comes first; the form opens on demand and its save bar stays in view.
+- **Don't** reveal admin actions on hover only. Edit and delete must be visible buttons on every device.

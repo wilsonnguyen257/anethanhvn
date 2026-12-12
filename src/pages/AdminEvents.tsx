@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { v4 as uuidv4 } from 'uuid';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -12,6 +13,24 @@ import { compressImage } from '../lib/image';
 import { sanitizeRichHtml } from '../lib/sanitizeHtml';
 import { validateImageFile, validateOptionalExternalUrl } from '../lib/validation';
 import ImageCropModal from '../components/admin/ImageCropModal';
+import { PageHeader, Segmented, SearchField, EmptyState, Pagination, Spinner, FormActions, FieldLabel, fieldClass } from '../components/admin/AdminUI';
+import Icon from '../components/Icon';
+import { parseEventDate, hasEventPassed } from '../lib/timezone';
+
+const blankForm = () => ({
+  nameVi: '',
+  nameEn: '',
+  date: new Date().toISOString().split('T')[0],
+  time: '5:00 PM',
+  location: '',
+  contentVi: '',
+  contentEn: '',
+  thumbnail: '',
+  thumbnailFull: '',
+  facebookLink: '',
+  youtubeLink: '',
+  driveLink: '',
+});
 
 export default function AdminEvents() {
   const { language } = useLanguage();
@@ -32,20 +51,13 @@ export default function AdminEvents() {
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 20;
 
-  const [formData, setFormData] = useState({
-    nameVi: '',
-    nameEn: '',
-    date: new Date().toISOString().split('T')[0],
-    time: '5:00 PM',
-    location: '',
-    contentVi: '',
-    contentEn: '',
-    thumbnail: '',
-    thumbnailFull: '',
-    facebookLink: '',
-    youtubeLink: '',
-    driveLink: '',
-  });
+  const [formData, setFormData] = useState(blankForm);
+  // The list is the page; the form opens on "Add event" or "Edit" and
+  // closes again after saving. formBaseline remembers what the form held
+  // when it opened, so closing it with unsaved changes asks first.
+  const [formOpen, setFormOpen] = useState(false);
+  const formBaseline = useRef(JSON.stringify(blankForm()));
+  const isDirty = JSON.stringify(formData) !== formBaseline.current;
 
   // Load events
   useEffect(() => {
@@ -59,26 +71,45 @@ export default function AdminEvents() {
 
   // Reset form
   const resetForm = () => {
-    setFormData({
-      nameVi: '',
-      nameEn: '',
-      date: new Date().toISOString().split('T')[0],
-      time: '5:00 PM',
-      location: '',
-      contentVi: '',
-      contentEn: '',
-      thumbnail: '',
-      thumbnailFull: '',
-      facebookLink: '',
-      youtubeLink: '',
-      driveLink: '',
-    });
+    const blank = blankForm();
+    setFormData(blank);
+    formBaseline.current = JSON.stringify(blank);
     setEditingId(null);
   };
 
+  const openNew = () => {
+    resetForm();
+    setFormOpen(true);
+    window.scrollTo({ top: 0 });
+  };
+
+  const closeForm = () => {
+    if (isDirty && !confirm(language === 'vi' ? 'Bỏ các thay đổi chưa lưu?' : 'Discard unsaved changes?')) return;
+    resetForm();
+    setFormOpen(false);
+    window.scrollTo({ top: 0 });
+  };
+
+  // /admin/events?new=1 (the dashboard's quick action) opens an empty form.
+  const [searchParams, setSearchParams] = useSearchParams();
+  useEffect(() => {
+    if (searchParams.get('new') !== '1') return;
+    openNew();
+    setSearchParams({}, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
+
+  // Leaving the page (reload, close tab) with unsaved changes asks first.
+  useEffect(() => {
+    if (!formOpen || !isDirty) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => { e.preventDefault(); };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [formOpen, isDirty]);
+
   // Edit event
   const handleEdit = (e: Event) => {
-    setFormData({
+    const loaded = {
       nameVi: e.name?.vi || '',
       nameEn: e.name?.en || '',
       date: e.date || new Date().toISOString().split('T')[0],
@@ -91,9 +122,12 @@ export default function AdminEvents() {
       facebookLink: e.facebookLink || '',
       youtubeLink: e.youtubeLink || '',
       driveLink: e.driveLink || '',
-    });
+    };
+    setFormData(loaded);
+    formBaseline.current = JSON.stringify(loaded);
     setEditingId(e.id);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setFormOpen(true);
+    window.scrollTo({ top: 0 });
   };
 
   // Upload image
@@ -190,7 +224,8 @@ export default function AdminEvents() {
       
       setEvents(updated);
       resetForm();
-      // loadEvents(); // Removed to avoid double fetch and improve speed
+      setFormOpen(false);
+      window.scrollTo({ top: 0 });
       toast.success(language === 'vi' ? 'Đã lưu thành công!' : 'Saved successfully!');
     } catch (err) {
       console.error('Save error:', err);
@@ -203,7 +238,7 @@ export default function AdminEvents() {
   // Delete event
   const handleDelete = async (id: string) => {
     // Immediate UI update for better UX
-    if (!confirm(language === 'vi' ? 'Chuyển sự kiện vào lưu trữ?' : 'Archive this event?')) return;
+    if (!confirm(language === 'vi' ? 'Chuyển sự kiện này vào lưu trữ?\n\nSự kiện sẽ không còn hiện trên trang web. Quý vị có thể khôi phục trong 90 ngày.' : 'Move this event to the archive?\n\nIt will no longer show on the website. You can restore it within 90 days.')) return;
     
     setDeletingId(id);
     
@@ -257,7 +292,7 @@ export default function AdminEvents() {
 
   const handlePermanentDelete = async (id: string) => {
     // Immediate UI update for better UX
-    if (!confirm(language === 'vi' ? 'Xóa vĩnh viễn sự kiện này?' : 'Permanently delete this event?')) return;
+    if (!confirm(language === 'vi' ? 'Xóa vĩnh viễn sự kiện này?\n\nViệc này không thể hoàn tác.' : 'Delete this event forever?\n\nThis cannot be undone.')) return;
     
     setDeletingId(id);
     
@@ -352,155 +387,155 @@ export default function AdminEvents() {
     currentPage * itemsPerPage
   );
 
-  return (
-    <div className="container-xl py-6 md:py-8">
-      {/* Header Section */}
-      <div className="card mb-6">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-          <div>
-            <h1 className="h2 !text-2xl">
-              {language === 'vi' ? 'Quản Lý Sự Kiện' : 'Manage Events'}
-            </h1>
-            <p className="text-slate-600 mt-1 text-sm">
-              {language === 'vi' ? 'Tổng số:' : 'Total events:'} <span className="font-semibold text-brand-600">{events.length}</span>
+  const vi = language === 'vi';
+  const locale = vi ? 'vi-VN' : 'en-AU';
+  // Written out in full ("Thứ Hai, 1 tháng 3, 2027"), not as 2027-03-01.
+  const formatDate = (d: string) =>
+    d ? parseEventDate(d).toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '';
+  const daysLeft = (e: Event) =>
+    e.deletedAt ? Math.max(0, retentionDays - Math.floor((Date.now() - new Date(e.deletedAt).getTime()) / (1000 * 60 * 60 * 24))) : retentionDays;
+  const activeCount = events.filter((e) => e.status !== 'deleted').length;
+  const archiveCount = events.length - activeCount;
+  const eventName = (e: Event) => e.name?.vi || e.name?.en || (vi ? 'Sự kiện chưa có tên' : 'Unnamed event');
+
+  const rowActions = (e: Event) =>
+    activeTab === 'active' ? (
+      <>
+        <button type="button" onClick={() => handleEdit(e)} className="btn btn-outline btn-sm">
+          <Icon name="edit" className="w-5 h-5" />
+          {vi ? 'Sửa' : 'Edit'}
+        </button>
+        <button type="button" onClick={() => handleDelete(e.id)} disabled={deletingId === e.id} className="btn btn-danger btn-sm">
+          {deletingId === e.id ? <Spinner /> : <Icon name="archive" className="w-5 h-5" />}
+          {vi ? 'Lưu trữ' : 'Archive'}
+        </button>
+      </>
+    ) : (
+      <>
+        <button type="button" onClick={() => handleRestore(e.id)} disabled={restoringId === e.id} className="btn btn-outline btn-sm">
+          {restoringId === e.id ? <Spinner /> : <Icon name="restore" className="w-5 h-5" />}
+          {vi ? 'Khôi phục' : 'Restore'}
+        </button>
+        <button type="button" onClick={() => handlePermanentDelete(e.id)} disabled={deletingId === e.id} className="btn btn-danger btn-sm">
+          {deletingId === e.id ? <Spinner /> : <Icon name="trash" className="w-5 h-5" />}
+          {vi ? 'Xóa vĩnh viễn' : 'Delete forever'}
+        </button>
+      </>
+    );
+
+  const statusChip = (e: Event) =>
+    activeTab === 'archive' ? (
+      <span className="inline-flex items-center rounded-full bg-slate-200 px-2.5 py-0.5 text-[13px] font-semibold text-slate-800">
+        {vi ? `Còn ${daysLeft(e)} ngày trước khi xóa` : `${daysLeft(e)} days until deleted`}
+      </span>
+    ) : hasEventPassed(e.date, e.time || '11:59 PM') ? (
+      <span className="inline-flex items-center rounded-full bg-slate-200 px-2.5 py-0.5 text-[13px] font-semibold text-slate-800">
+        {vi ? 'Đã qua' : 'Past'}
+      </span>
+    ) : (
+      <span className="inline-flex items-center rounded-full bg-green-50 px-2.5 py-0.5 text-[13px] font-semibold text-green-800">
+        {vi ? 'Sắp tới' : 'Upcoming'}
+      </span>
+    );
+
+  const thumb = (e: Event, size: string) =>
+    e.thumbnail ? (
+      <img src={e.thumbnail} alt="" className={`${size} shrink-0 rounded-lg object-cover bg-slate-100`} />
+    ) : (
+      <span className={`${size} shrink-0 rounded-lg bg-slate-100 text-slate-500 flex items-center justify-center`}>
+        <Icon name="events" className="w-6 h-6" />
+      </span>
+    );
+
+  // ---- Form view -------------------------------------------------------
+  if (formOpen) {
+    return (
+      <div className="container-xl py-6 md:py-8">
+        <button
+          type="button"
+          onClick={closeForm}
+          className="inline-flex items-center gap-2 min-h-11 -ml-1 px-1 mb-3 rounded-lg text-base font-semibold text-brand-600 hover:underline underline-offset-4"
+        >
+          <Icon name="back" className="w-5 h-5" />
+          {vi ? 'Quay lại danh sách sự kiện' : 'Back to events'}
+        </button>
+        <PageHeader
+          title={editingId ? (vi ? 'Sửa sự kiện' : 'Edit event') : (vi ? 'Thêm sự kiện mới' : 'Add a new event')}
+          description={vi
+            ? 'Cần có tên, ngày, giờ và địa điểm. Các phần khác có thể để trống.'
+            : 'Name, date, time and place are needed. Everything else can be left empty.'}
+        />
+
+        <div className="max-w-3xl flex flex-col gap-6">
+          {/* 1. The basics */}
+          <section className="card flex flex-col gap-6">
+            <BilingualForm
+              title={vi ? 'Tên sự kiện' : 'Event name'}
+              required
+              type="input"
+              value={{ vi: formData.nameVi, en: formData.nameEn }}
+              onChange={(v) => setFormData({ ...formData, nameVi: v.vi, nameEn: v.en })}
+              placeholder={{
+                vi: 'Ví dụ: Thánh lễ Giáng Sinh',
+                en: 'e.g. Christmas Mass',
+              }}
+            />
+            <p className="-mt-3 text-[15px] text-slate-700">
+              {vi
+                ? 'Tên tiếng Anh không bắt buộc — nếu để trống, trang tiếng Anh sẽ dùng tên tiếng Việt.'
+                : 'The English name is optional — if empty, the English site shows the Vietnamese name.'}
             </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => { setActiveTab('active'); setCurrentPage(1); }}
-              className={`btn ${activeTab === 'active' ? 'btn-primary' : 'btn-outline'}`}
-            >
-              {language === 'vi' ? 'Hoạt động' : 'Active'}
-            </button>
-            <button
-              onClick={() => { setActiveTab('archive'); setCurrentPage(1); }}
-              className={`btn ${activeTab === 'archive' ? 'btn-primary' : 'btn-outline'}`}
-            >
-              {language === 'vi' ? 'Lưu trữ' : 'Archive'}
-            </button>
-          </div>
-        </div>
-      </div>
 
-      {/* Composer — a two-column layout per the prototype: the editor
-          (flex: 2 1 420px) and a sidebar (flex: 1 1 280px) with the publish
-          actions and a quick look at recent events. No Trạng thái/draft
-          select here — events publish immediately in this app; there's no
-          draft state to select. */}
-      <div className="flex flex-col lg:flex-row gap-6 mb-6 items-start">
-        <div className="card flex-[2_1_420px] min-w-0 w-full">
-          <div className="flex items-center gap-3 mb-6 pb-4 border-b border-slate-200">
-            <div className={`w-10 h-10 rounded-full flex items-center justify-center ${editingId ? 'bg-slate-200 text-slate-700' : 'bg-brand-100 text-brand-600'}`}>
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                {editingId ? (
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                ) : (
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                )}
-              </svg>
-            </div>
-            <h2 className="text-lg font-semibold text-slate-900">
-              {editingId ? (language === 'vi' ? 'Chỉnh Sửa Sự Kiện' : 'Edit Event') : (language === 'vi' ? 'Thêm Sự Kiện Mới' : 'Add New Event')}
-            </h2>
-          </div>
-
-          <div className="grid gap-6">
-          <BilingualForm
-            title={language === 'vi' ? 'Tên sự kiện' : 'Event Name'}
-            required
-            type="input"
-            value={{ vi: formData.nameVi, en: formData.nameEn }}
-            onChange={(v) => setFormData({ ...formData, nameVi: v.vi, nameEn: v.en })}
-            placeholder={{
-              vi: 'Nhập tên sự kiện...',
-              en: 'Enter event name...',
-            }}
-          />
-
-          <div className="grid md:grid-cols-3 gap-6">
-            <div>
-              <label htmlFor="event-field-1" className="block text-sm font-medium text-slate-700 mb-2">
-                {language === 'vi' ? 'Ngày' : 'Date'} <span className="text-red-500">*</span>
-              </label>
-              <input id="event-field-1"
-                type="date"
-                value={formData.date}
-                onChange={e => setFormData({ ...formData, date: e.target.value })}
-                className="w-full rounded-xl border border-slate-200 bg-surface px-4 py-2.5 focus:ring-2 focus:ring-brand-600 focus:border-transparent transition-colors"
-                required
-              />
-            </div>
-            <div>
-              <label htmlFor="event-field-2" className="block text-sm font-medium text-slate-700 mb-2">
-                {language === 'vi' ? 'Giờ' : 'Time'} <span className="text-red-500">*</span>
-              </label>
-              <input id="event-field-2"
-                placeholder="e.g. 5:00 PM"
-                value={formData.time}
-                onChange={e => setFormData({ ...formData, time: e.target.value })}
-                className="w-full rounded-xl border border-slate-200 bg-surface px-4 py-2.5 focus:ring-2 focus:ring-brand-600 focus:border-transparent transition-colors"
-                required
-              />
-            </div>
-            <div>
-              <label htmlFor="event-field-3" className="block text-sm font-medium text-slate-700 mb-2">
-                {language === 'vi' ? 'Địa điểm' : 'Location'} <span className="text-red-500">*</span>
-              </label>
-              <div className="relative">
-                <input id="event-field-3"
-                  placeholder={language === 'vi' ? 'Nhập địa điểm...' : 'Enter location...'}
-                  value={formData.location}
-                  onChange={e => setFormData({ ...formData, location: e.target.value })}
-                  className="w-full rounded-xl border border-slate-200 bg-surface pl-10 pr-4 py-2.5 focus:ring-2 focus:ring-brand-600 focus:border-transparent transition-colors"
+            <div className="grid gap-5 sm:grid-cols-2">
+              <div>
+                <FieldLabel htmlFor="event-date" required requiredLabel={vi ? 'bắt buộc' : 'required'}>
+                  {vi ? 'Ngày' : 'Date'}
+                </FieldLabel>
+                <input
+                  id="event-date"
+                  type="date"
+                  value={formData.date}
+                  onChange={(e) => setFormData({ ...formData, date: e.target.value })}
+                  className={fieldClass}
                   required
                 />
-                <svg className="w-5 h-5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                </svg>
+              </div>
+              <div>
+                <FieldLabel htmlFor="event-time" required requiredLabel={vi ? 'bắt buộc' : 'required'}>
+                  {vi ? 'Giờ' : 'Time'}
+                </FieldLabel>
+                <input
+                  id="event-time"
+                  placeholder="5:00 PM"
+                  aria-describedby="event-time-hint"
+                  value={formData.time}
+                  onChange={(e) => setFormData({ ...formData, time: e.target.value })}
+                  className={fieldClass}
+                  required
+                />
+                <p id="event-time-hint" className="mt-1.5 text-sm text-slate-700">{vi ? 'Ví dụ: 5:00 PM hoặc 10:30 AM' : 'e.g. 5:00 PM or 10:30 AM'}</p>
               </div>
             </div>
-          </div>
 
-          <div className="grid md:grid-cols-3 gap-6">
             <div>
-              <label htmlFor="event-field-4" className="block text-sm font-medium text-slate-700 mb-2">
-                Facebook Link
-              </label>
-              <input id="event-field-4"
-                placeholder="https://facebook.com/..."
-                value={formData.facebookLink}
-                onChange={e => setFormData({ ...formData, facebookLink: e.target.value })}
-                className="w-full rounded-xl border border-slate-200 bg-surface px-4 py-2.5 focus:ring-2 focus:ring-brand-600 focus:border-transparent transition-colors"
+              <FieldLabel htmlFor="event-location" required requiredLabel={vi ? 'bắt buộc' : 'required'}>
+                {vi ? 'Địa điểm' : 'Place'}
+              </FieldLabel>
+              <input
+                id="event-location"
+                placeholder={vi ? 'Ví dụ: Nhà thờ St Timothy' : 'e.g. St Timothy’s Church'}
+                value={formData.location}
+                onChange={(e) => setFormData({ ...formData, location: e.target.value })}
+                className={fieldClass}
+                required
               />
             </div>
-            <div>
-              <label htmlFor="event-field-5" className="block text-sm font-medium text-slate-700 mb-2">
-                YouTube Link
-              </label>
-              <input id="event-field-5"
-                placeholder="https://youtube.com/..."
-                value={formData.youtubeLink}
-                onChange={e => setFormData({ ...formData, youtubeLink: e.target.value })}
-                className="w-full rounded-xl border border-slate-200 bg-surface px-4 py-2.5 focus:ring-2 focus:ring-brand-600 focus:border-transparent transition-colors"
-              />
-            </div>
-            <div>
-              <label htmlFor="event-field-6" className="block text-sm font-medium text-slate-700 mb-2">
-                Google Drive Link
-              </label>
-              <input id="event-field-6"
-                placeholder="https://drive.google.com/..."
-                value={formData.driveLink}
-                onChange={e => setFormData({ ...formData, driveLink: e.target.value })}
-                className="w-full rounded-xl border border-slate-200 bg-surface px-4 py-2.5 focus:ring-2 focus:ring-brand-600 focus:border-transparent transition-colors"
-              />
-            </div>
-          </div>
+          </section>
 
-          <div className="grid md:grid-cols-1 gap-6">
+          {/* 2. Description */}
+          <section className="card">
             <BilingualForm
-              title={language === 'vi' ? 'Mô tả' : 'Description'}
+              title={vi ? 'Mô tả' : 'Description'}
               type="editor"
               value={{ vi: formData.contentVi, en: formData.contentEn }}
               onChange={(v) => setFormData({ ...formData, contentVi: v.vi, contentEn: v.en })}
@@ -509,56 +544,57 @@ export default function AdminEvents() {
                 en: 'Enter detailed description...',
               }}
             />
-          </div>
+          </section>
 
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-2">
-              {language === 'vi' ? 'Hình ảnh' : 'Image'}
-            </label>
-            <div className="flex items-start gap-6">
-              <div className="flex-1">
-                <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-slate-300 border-dashed rounded-xl cursor-pointer bg-slate-100 hover:bg-slate-200/60 transition-colors">
-                  <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                    <svg className="w-8 h-8 mb-3 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-                    </svg>
-                    <p className="mb-2 text-sm text-slate-600">
-                      <span className="font-semibold">{language === 'vi' ? 'Nhấn để tải lên' : 'Click to upload'}</span>
-                    </p>
-                  </div>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) => {
-                      const selected = e.target.files?.[0];
-                      e.target.value = '';
-                      if (!selected) return;
-                      const fileError = validateImageFile(selected);
-                      if (fileError) {
-                        toast.error(fileError);
-                        return;
-                      }
-                      setPendingImageFile(selected);
-                      setCropModalOpen(true);
-                    }}
-                    className="hidden"
-                    disabled={uploading}
-                  />
-                </label>
-              </div>
+          {/* 3. Picture */}
+          <section className="card">
+            <h3 className="text-lg font-semibold text-slate-900">{vi ? 'Hình ảnh' : 'Picture'}</h3>
+            <p className="mt-1 mb-4 text-[15px] text-slate-700">
+              {vi ? 'Không bắt buộc. Ảnh ngang đẹp nhất; quý vị sẽ được chọn phần ảnh hiển thị.' : 'Optional. A landscape photo works best; you can choose which part is shown.'}
+            </p>
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
               {formData.thumbnail && (
-                <div className="relative w-32 h-32 rounded-xl overflow-hidden border border-slate-200 group">
-                  <img src={formData.thumbnail} alt="Preview" className="w-full h-full object-cover" />
+                <div className="flex flex-col gap-2 sm:w-56">
+                  <img src={formData.thumbnail} alt={vi ? 'Ảnh hiện tại' : 'Current picture'} className="w-full aspect-video rounded-xl object-cover border border-slate-200" />
                   <button
+                    type="button"
                     onClick={() => setFormData({ ...formData, thumbnail: '', thumbnailFull: '' })}
-                    className="absolute inset-0 bg-slate-900/50 opacity-0 group-hover:opacity-100 flex items-center justify-center text-surface transition-opacity"
+                    className="btn btn-danger btn-sm"
                   >
-                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                    </svg>
+                    <Icon name="trash" className="w-5 h-5" />
+                    {vi ? 'Gỡ ảnh này' : 'Remove picture'}
                   </button>
                 </div>
               )}
+              <label className={`flex-1 flex flex-col items-center justify-center gap-2 min-h-36 px-4 py-6 text-center border-2 border-dashed border-slate-400 rounded-xl bg-slate-50 transition-colors ${uploading ? 'opacity-60' : 'cursor-pointer hover:bg-brand-50 hover:border-brand-600'}`}>
+                {uploading ? <Spinner className="h-8 w-8 text-brand-600" /> : <Icon name="upload" className="w-8 h-8 text-brand-600" />}
+                <span className="text-base font-semibold text-brand-700">
+                  {uploading
+                    ? (vi ? 'Đang tải ảnh lên...' : 'Uploading...')
+                    : formData.thumbnail
+                      ? (vi ? 'Chọn ảnh khác' : 'Choose another picture')
+                      : (vi ? 'Chọn ảnh từ máy' : 'Choose a picture')}
+                </span>
+                <span className="text-sm text-slate-700">JPG, PNG</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => {
+                    const selected = e.target.files?.[0];
+                    e.target.value = '';
+                    if (!selected) return;
+                    const fileError = validateImageFile(selected);
+                    if (fileError) {
+                      toast.error(fileError);
+                      return;
+                    }
+                    setPendingImageFile(selected);
+                    setCropModalOpen(true);
+                  }}
+                  className="sr-only"
+                  disabled={uploading}
+                />
+              </label>
             </div>
 
             {cropModalOpen && pendingImageFile && (
@@ -583,261 +619,213 @@ export default function AdminEvents() {
                 }}
               />
             )}
-          </div>
-          </div>
+          </section>
+
+          {/* 4. Links */}
+          <section className="card flex flex-col gap-5">
+            <div>
+              <h3 className="text-lg font-semibold text-slate-900">{vi ? 'Liên kết' : 'Links'}</h3>
+              <p className="mt-1 text-[15px] text-slate-700">
+                {vi ? 'Không bắt buộc. Dán đường dẫn tới bài Facebook, video YouTube hoặc album Google Drive.' : 'Optional. Paste a link to a Facebook post, a YouTube video or a Google Drive album.'}
+              </p>
+            </div>
+            <div>
+              <FieldLabel htmlFor="event-facebook">Facebook</FieldLabel>
+              <input id="event-facebook" type="url" inputMode="url" placeholder="https://facebook.com/..." value={formData.facebookLink}
+                onChange={(e) => setFormData({ ...formData, facebookLink: e.target.value })} className={fieldClass} />
+            </div>
+            <div>
+              <FieldLabel htmlFor="event-youtube">YouTube</FieldLabel>
+              <input id="event-youtube" type="url" inputMode="url" placeholder="https://youtube.com/..." value={formData.youtubeLink}
+                onChange={(e) => setFormData({ ...formData, youtubeLink: e.target.value })} className={fieldClass} />
+            </div>
+            <div>
+              <FieldLabel htmlFor="event-drive">Google Drive</FieldLabel>
+              <input id="event-drive" type="url" inputMode="url" placeholder="https://drive.google.com/..." value={formData.driveLink}
+                onChange={(e) => setFormData({ ...formData, driveLink: e.target.value })} className={fieldClass} />
+            </div>
+          </section>
         </div>
 
-        {/* Sidebar — publish actions + a quick look at recent events */}
-        <div className="flex-[1_1_280px] min-w-0 w-full flex flex-col gap-6">
-          <div className="card flex flex-col gap-3">
-            <p className="eyebrow">{language === 'vi' ? 'Đăng bài' : 'Publish'}</p>
-            <button
-              onClick={handleSave}
-              disabled={uploading || isSubmitting}
-              className="btn btn-primary w-full justify-center"
-            >
-              {(uploading || isSubmitting) ? (
-                <>
-                  <svg className="animate-spin -ml-1 mr-2 h-4 w-4" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                  </svg>
-                  {uploading
-                    ? (language === 'vi' ? 'Đang tải...' : 'Uploading...')
-                    : (language === 'vi' ? 'Đang lưu...' : 'Saving...')}
-                </>
-              ) : (
-                <>
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                  </svg>
-                  {editingId ? (language === 'vi' ? 'Cập Nhật' : 'Update Event') : (language === 'vi' ? 'Lưu Sự Kiện' : 'Save Event')}
-                </>
-              )}
-            </button>
-            {editingId && (
-              <button onClick={resetForm} className="btn btn-outline w-full justify-center">
-                {language === 'vi' ? 'Hủy Bỏ' : 'Cancel'}
-              </button>
-            )}
-          </div>
+        <FormActions>
+          <button type="button" onClick={closeForm} className="btn btn-outline">
+            {vi ? 'Hủy' : 'Cancel'}
+          </button>
+          <button type="button" onClick={handleSave} disabled={uploading || isSubmitting} className="btn btn-primary sm:min-w-48">
+            {(uploading || isSubmitting) ? <Spinner /> : <Icon name="check" className="w-5 h-5" />}
+            {uploading
+              ? (vi ? 'Đang tải ảnh...' : 'Uploading...')
+              : isSubmitting
+                ? (vi ? 'Đang lưu...' : 'Saving...')
+                : editingId
+                  ? (vi ? 'Lưu thay đổi' : 'Save changes')
+                  : (vi ? 'Đăng sự kiện' : 'Publish event')}
+          </button>
+        </FormActions>
+      </div>
+    );
+  }
 
-          {events.length > 0 && (
-            <div className="card flex flex-col gap-3">
-              <p className="eyebrow">{language === 'vi' ? 'Sự kiện gần đây' : 'Recent events'}</p>
-              {events
-                .filter(e => e.status !== 'deleted')
-                .slice()
-                .sort((a, b) => b.date.localeCompare(a.date))
-                .slice(0, 5)
-                .map((e) => (
-                  <button
-                    key={e.id}
-                    onClick={() => handleEdit(e)}
-                    className="text-left text-sm text-slate-700 hover:text-brand-600 transition-colors truncate"
-                  >
-                    {e.name?.vi || e.name?.en || 'Unnamed Event'}
-                  </button>
-                ))}
-            </div>
-          )}
+  // ---- List view -------------------------------------------------------
+  return (
+    <div className="container-xl py-6 md:py-8">
+      <PageHeader
+        title={vi ? 'Sự kiện' : 'Events'}
+        description={vi
+          ? 'Sự kiện ở đây hiện trên trang Sự kiện của trang web.'
+          : 'Events here appear on the website’s Events page.'}
+        actions={
+          <button type="button" onClick={openNew} className="btn btn-primary">
+            <Icon name="plus" className="w-5 h-5" />
+            {vi ? 'Thêm sự kiện' : 'Add event'}
+          </button>
+        }
+      />
+
+      {/* Toolbar */}
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center mb-4">
+        <Segmented
+          label={vi ? 'Hiển thị' : 'Show'}
+          value={activeTab}
+          onChange={(v) => { setActiveTab(v); setCurrentPage(1); }}
+          options={[
+            { value: 'active', label: vi ? 'Đang hiển thị' : 'Published', count: activeCount },
+            { value: 'archive', label: vi ? 'Lưu trữ' : 'Archive', count: archiveCount },
+          ]}
+        />
+        <div className="flex flex-col gap-3 sm:flex-row lg:ml-auto">
+          <SearchField
+            label={vi ? 'Tìm sự kiện' : 'Search events'}
+            placeholder={vi ? 'Tìm theo tên, nơi, ngày...' : 'Search by name, place, date...'}
+            value={searchTerm}
+            onChange={(v) => { setSearchTerm(v); setCurrentPage(1); }}
+          />
+          <select
+            aria-label={vi ? 'Sắp xếp' : 'Sort'}
+            value={`${sortConfig.key}-${sortConfig.direction}`}
+            onChange={(e) => {
+              const [key, direction] = e.target.value.split('-');
+              setSortConfig({ key: key as 'date' | 'name', direction: direction as 'asc' | 'desc' });
+            }}
+            className="min-h-12 rounded-xl border border-slate-300 bg-white px-4 text-base cursor-pointer focus:ring-2 focus:ring-brand-600 focus:border-brand-600 w-full sm:w-auto"
+          >
+            <option value="date-desc">{vi ? 'Ngày: mới nhất trước' : 'Date: newest first'}</option>
+            <option value="date-asc">{vi ? 'Ngày: cũ nhất trước' : 'Date: oldest first'}</option>
+            <option value="name-asc">{vi ? 'Tên: A → Z' : 'Name: A → Z'}</option>
+          </select>
         </div>
       </div>
 
-      {/* List */}
-      <div className="border border-slate-200 rounded-2xl overflow-hidden">
-        {/* Toolbar */}
-        <div className="p-4 border-b border-slate-200 flex flex-col sm:flex-row gap-3 justify-end items-center bg-slate-100">
-          <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
-              {/* Search */}
-              <div className="relative w-full sm:w-auto">
-                <input aria-label={language === 'vi' ? 'Tìm kiếm sự kiện' : 'Search events'}
-                    placeholder={language === 'vi' ? 'Tìm kiếm sự kiện...' : 'Search events...'}
-                    value={searchTerm}
-                    onChange={e => { setSearchTerm(e.target.value); setCurrentPage(1); }}
-                    className="pl-10 pr-4 py-2 rounded-xl border border-slate-200 bg-surface w-full sm:w-64 focus:ring-2 focus:ring-brand-600 focus:border-transparent transition-colors"
-                />
-                <svg className="w-5 h-5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                </svg>
-              </div>
+      {activeTab === 'archive' && (
+        <p className="mb-4 rounded-xl border border-slate-200 bg-white px-4 py-3 text-[15px] text-slate-800">
+          {vi
+            ? `Sự kiện lưu trữ không hiện trên trang web. Chúng được giữ ${retentionDays} ngày rồi tự xóa — bấm “Khôi phục” để đưa lại lên trang.`
+            : `Archived events are hidden from the website. They are kept for ${retentionDays} days, then deleted — press “Restore” to put one back.`}
+        </p>
+      )}
 
-              {/* Sort */}
-              <select aria-label={language === 'vi' ? 'Sắp xếp' : 'Sort'}
-                  value={`${sortConfig.key}-${sortConfig.direction}`}
-                  onChange={e => {
-                      const [key, direction] = e.target.value.split('-');
-                      setSortConfig({ key: key as 'date'|'name', direction: direction as 'asc'|'desc' });
-                  }}
-                  className="px-4 py-2 rounded-xl border border-slate-200 bg-surface focus:ring-2 focus:ring-brand-600 focus:border-transparent cursor-pointer w-full sm:w-auto"
-              >
-                  <option value="date-desc">{language === 'vi' ? 'Mới nhất' : 'Newest First'}</option>
-                  <option value="date-asc">{language === 'vi' ? 'Cũ nhất' : 'Oldest First'}</option>
-                  <option value="name-asc">{language === 'vi' ? 'Tên (A-Z)' : 'Name (A-Z)'}</option>
-              </select>
-          </div>
-        </div>
+      {paginatedEvents.length === 0 ? (
+        searchTerm ? (
+          <EmptyState
+            icon="search"
+            title={vi ? 'Không tìm thấy sự kiện nào' : 'No events found'}
+            description={vi ? `Không có sự kiện nào khớp với “${searchTerm}”.` : `Nothing matches “${searchTerm}”.`}
+            action={<button type="button" onClick={() => setSearchTerm('')} className="btn btn-outline">{vi ? 'Xóa tìm kiếm' : 'Clear search'}</button>}
+          />
+        ) : activeTab === 'archive' ? (
+          <EmptyState icon="archive" title={vi ? 'Lưu trữ đang trống' : 'The archive is empty'} />
+        ) : (
+          <EmptyState
+            icon="events"
+            title={vi ? 'Chưa có sự kiện nào' : 'No events yet'}
+            description={vi ? 'Sự kiện đầu tiên quý vị thêm sẽ hiện trên trang web ngay.' : 'The first event you add appears on the website straight away.'}
+            action={
+              <button type="button" onClick={openNew} className="btn btn-primary">
+                <Icon name="plus" className="w-5 h-5" />
+                {vi ? 'Thêm sự kiện' : 'Add event'}
+              </button>
+            }
+          />
+        )
+      ) : (
+        <>
+          {/* Cards — phone and tablet */}
+          <ul className="lg:hidden flex flex-col gap-3">
+            {paginatedEvents.map((e) => (
+              <li key={e.id} className="rounded-2xl border border-slate-200 bg-white p-4">
+                <div className="flex gap-3">
+                  {thumb(e, 'w-16 h-16')}
+                  <div className="min-w-0 flex-1">
+                    <p className="text-lg font-semibold text-slate-900 leading-snug">{eventName(e)}</p>
+                    <p className="mt-1 text-[15px] text-slate-800">{formatDate(e.date)} · {e.time}</p>
+                    {e.location && <p className="text-[15px] text-slate-700">{e.location}</p>}
+                    <div className="mt-2">{statusChip(e)}</div>
+                  </div>
+                </div>
+                <div className="mt-4 grid grid-cols-2 gap-2">{rowActions(e)}</div>
+              </li>
+            ))}
+          </ul>
 
-        <div className="overflow-x-auto">
-            <table className="w-full">
-            <thead className="bg-slate-100">
+          {/* Table — desktop */}
+          <div className="hidden lg:block overflow-hidden rounded-2xl border border-slate-200 bg-white">
+            <table className="w-full text-left">
+              <thead className="bg-slate-100 border-b border-slate-200">
                 <tr>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">{language === 'vi' ? 'Sự kiện' : 'Event'}</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">{language === 'vi' ? 'Liên kết' : 'Links'}</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">{language === 'vi' ? 'Ngày' : 'Date'}</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">{language === 'vi' ? 'Giờ' : 'Time'}</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">{language === 'vi' ? 'Địa điểm' : 'Location'}</th>
-                <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-slate-600">{language === 'vi' ? 'Hành động' : 'Actions'}</th>
+                  <th scope="col" className="px-5 py-3 text-[15px] font-semibold text-slate-800">{vi ? 'Sự kiện' : 'Event'}</th>
+                  <th scope="col" className="px-5 py-3 text-[15px] font-semibold text-slate-800">{vi ? 'Ngày và giờ' : 'Date and time'}</th>
+                  <th scope="col" className="px-5 py-3 text-[15px] font-semibold text-slate-800">{vi ? 'Địa điểm' : 'Place'}</th>
+                  <th scope="col" className="px-5 py-3 text-[15px] font-semibold text-slate-800 text-right">
+                    <span className="sr-only">{vi ? 'Thao tác' : 'Actions'}</span>
+                  </th>
                 </tr>
-            </thead>
-            <tbody>
-                {paginatedEvents.map(e => (
-                <tr key={e.id} className="border-t border-slate-200 hover:bg-slate-100/60">
-                    <td className="px-4 py-3">
-                    <div className="flex items-center gap-3">
-                        {e.thumbnail && (
-                        <img src={e.thumbnail} alt="" className="w-12 h-12 rounded-lg object-cover" />
-                        )}
-                        <span className="font-medium text-slate-900">{e.name?.vi || e.name?.en || 'Unnamed Event'}</span>
-                    </div>
-                    {e.name?.en && e.name?.vi && e.name.en !== e.name.vi && <div className="text-sm text-slate-600 mt-1">{e.name.en}</div>}
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex gap-2">
-                        {e.facebookLink && (
-                          <a href={e.facebookLink} target="_blank" rel="noopener noreferrer" className="text-slate-600 hover:text-brand-600 transition-colors" title="Facebook">
-                            <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M9 8h-3v4h3v12h5v-12h3.642l.358-4h-4v-1.667c0-.955.192-1.333 1.115-1.333h2.885v-5h-3.808c-3.596 0-5.192 1.583-5.192 4.615v3.385z"/></svg>
-                          </a>
-                        )}
-                        {e.youtubeLink && (
-                          <a href={e.youtubeLink} target="_blank" rel="noopener noreferrer" className="text-slate-600 hover:text-brand-600 transition-colors" title="YouTube">
-                            <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M19.615 3.184c-3.604-.246-11.631-.245-15.23 0-3.897.266-4.356 2.62-4.385 8.816.029 6.185.484 8.549 4.385 8.816 3.6.245 11.626.246 15.23 0 3.897-.266 4.356-2.62 4.385-8.816-.029-6.185-.484-8.549-4.385-8.816zm-10.615 12.816v-8l8 3.993-8 4.007z"/></svg>
-                          </a>
-                        )}
-                        {e.driveLink && (
-                          <a href={e.driveLink} target="_blank" rel="noopener noreferrer" className="text-green-600 hover:text-green-800" title="Drive">
-                            <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12.01 1.485c2.082 0 3.754.02 3.743.047.01.02 1.708 2.985 3.787 6.62l.02.043-4.814 8.35-4.813 8.36L5.786 16.51c-2.28-3.96-4.14-7.21-4.14-7.23s1.86-3.26 4.14-7.22c2.27-3.95 4.15-7.2 4.16-7.2.02 0 1.05-.01 2.06.02zm4.61 7.42c1.93 3.36 3.51 6.13 3.5 6.14-.01.02-3.32.03-7.37.03l-7.34.01 2.22-3.86c1.23-2.11 2.25-3.88 2.27-3.93a121.2 121.2 0 0 1 6.72 1.6zM1.48 22.42c-.01.03.49.05 1.13.06 1.02.01 9.07.01 9.07 0 0-.01-1.63-2.85-3.63-6.3l-3.63-6.32-1.48 2.56c-.81 1.4-1.48 2.58-1.48 2.62 0 .04.01 3.33.02 7.32z"/></svg>
-                          </a>
-                        )}
+              </thead>
+              <tbody>
+                {paginatedEvents.map((e) => (
+                  <tr key={e.id} className="border-t border-slate-200 first:border-t-0 align-middle">
+                    <td className="px-5 py-4">
+                      <div className="flex items-center gap-4">
+                        {thumb(e, 'w-14 h-14')}
+                        <div className="min-w-0">
+                          <p className="text-base font-semibold text-slate-900">{eventName(e)}</p>
+                          {e.name?.en && e.name?.vi && e.name.en !== e.name.vi && (
+                            <p className="text-[15px] text-slate-700">{e.name.en}</p>
+                          )}
+                          <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                            {statusChip(e)}
+                            {e.facebookLink && <span className="text-[13px] font-semibold text-slate-700">Facebook</span>}
+                            {e.youtubeLink && <span className="text-[13px] font-semibold text-slate-700">YouTube</span>}
+                            {e.driveLink && <span className="text-[13px] font-semibold text-slate-700">Drive</span>}
+                          </div>
+                        </div>
                       </div>
                     </td>
-                    <td className="px-4 py-3 whitespace-nowrap">{e.date}</td>
-                    <td className="px-4 py-3 whitespace-nowrap">{e.time}</td>
-                    <td className="px-4 py-3 text-slate-600">{e.location}</td>
-                    <td className="px-4 py-3 text-right whitespace-nowrap">
-                    {activeTab === 'active' ? (
-                      <>
-                        <button
-                          onClick={() => handleEdit(e)}
-                          className="text-brand-600 hover:text-brand-800 font-medium mr-4"
-                        >
-                          {language === 'vi' ? 'Sửa' : 'Edit'}
-                        </button>
-                        <button
-                          onClick={() => handleDelete(e.id)}
-                          disabled={deletingId === e.id}
-                          className={`text-red-600 hover:text-red-800 font-medium ${deletingId === e.id ? 'opacity-50 cursor-not-allowed' : ''}`}
-                        >
-                          {deletingId === e.id ? (
-                            <span className="inline-flex items-center gap-1">
-                              <svg className="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
-                                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                              </svg>
-                              {language === 'vi' ? 'Đang lưu trữ...' : 'Archiving...'}
-                            </span>
-                          ) : (
-                            language === 'vi' ? 'Lưu trữ' : 'Archive'
-                          )}
-                        </button>
-                      </>
-                    ) : (
-                      <>
-                        <div className="text-sm text-slate-600 inline-block mr-4">
-                          {language === 'vi' ? 'Đã xóa lúc:' : 'Deleted at:'} {e.deletedAt ? new Date(e.deletedAt).toLocaleString() : ''}
-                          {' · '}
-                          {language === 'vi' ? 'Còn lại' : 'Days left'}: {e.deletedAt ? Math.max(0, retentionDays - Math.floor((Date.now() - new Date(e.deletedAt).getTime()) / (1000 * 60 * 60 * 24))) : retentionDays}
-                        </div>
-                        <button
-                          onClick={() => handleRestore(e.id)}
-                          disabled={restoringId === e.id}
-                          className={`text-green-600 hover:text-green-800 font-medium mr-4 ${restoringId === e.id ? 'opacity-50 cursor-not-allowed' : ''}`}
-                        >
-                          {restoringId === e.id ? (
-                            <span className="inline-flex items-center gap-1">
-                              <svg className="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
-                                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                              </svg>
-                              {language === 'vi' ? 'Đang khôi phục...' : 'Restoring...'}
-                            </span>
-                          ) : (
-                            language === 'vi' ? 'Khôi phục' : 'Restore'
-                          )}
-                        </button>
-                        <button
-                          onClick={() => handlePermanentDelete(e.id)}
-                          disabled={deletingId === e.id}
-                          className={`text-red-600 hover:text-red-800 font-medium ${deletingId === e.id ? 'opacity-50 cursor-not-allowed' : ''}`}
-                        >
-                          {deletingId === e.id ? (
-                            <span className="inline-flex items-center gap-1">
-                              <svg className="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
-                                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                              </svg>
-                              {language === 'vi' ? 'Đang xóa...' : 'Deleting...'}
-                            </span>
-                          ) : (
-                            language === 'vi' ? 'Xóa vĩnh viễn' : 'Delete Permanently'
-                          )}
-                        </button>
-                      </>
-                    )}
+                    <td className="px-5 py-4 text-base text-slate-800 whitespace-nowrap">
+                      {formatDate(e.date)}
+                      <span className="block text-[15px] text-slate-700">{e.time}</span>
                     </td>
-                </tr>
+                    <td className="px-5 py-4 text-base text-slate-800">{e.location}</td>
+                    <td className="px-5 py-4">
+                      <div className="flex justify-end gap-2 whitespace-nowrap">{rowActions(e)}</div>
+                    </td>
+                  </tr>
                 ))}
-                {paginatedEvents.length === 0 && (
-                    <tr>
-                        <td colSpan={6} className="px-4 py-8 text-center text-slate-600">
-                            {language === 'vi' ? 'Không tìm thấy sự kiện nào' : 'No events found'}
-                        </td>
-                    </tr>
-                )}
-            </tbody>
+              </tbody>
             </table>
-        </div>
+          </div>
 
-        {/* Pagination Controls */}
-        {totalPages > 1 && (
-            <div className="flex justify-between items-center px-4 py-3 border-t border-slate-200 bg-slate-100">
-                <div className="text-sm text-slate-600">
-                    {language === 'vi'
-                        ? `Hiển thị ${(currentPage - 1) * itemsPerPage + 1} đến ${Math.min(currentPage * itemsPerPage, filteredEvents.length)} trong số ${filteredEvents.length}`
-                        : `Showing ${(currentPage - 1) * itemsPerPage + 1} to ${Math.min(currentPage * itemsPerPage, filteredEvents.length)} of ${filteredEvents.length}`}
-                </div>
-                <div className="flex gap-2">
-                    <button
-                        onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                        disabled={currentPage === 1}
-                        className="px-3 py-1 rounded-xl border border-slate-200 bg-surface disabled:opacity-50 disabled:cursor-not-allowed hover:bg-slate-200/60 transition-colors"
-                    >
-                        {language === 'vi' ? 'Trước' : 'Previous'}
-                    </button>
-                    <span className="px-3 py-1 bg-surface border border-slate-200 rounded-xl">
-                        {currentPage} / {totalPages}
-                    </span>
-                    <button
-                        onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                        disabled={currentPage === totalPages}
-                        className="px-3 py-1 rounded-xl border border-slate-200 bg-surface disabled:opacity-50 disabled:cursor-not-allowed hover:bg-slate-200/60 transition-colors"
-                    >
-                        {language === 'vi' ? 'Sau' : 'Next'}
-                    </button>
-                </div>
-            </div>
-        )}
-      </div>
+          <Pagination
+            page={currentPage}
+            totalPages={totalPages}
+            onChange={setCurrentPage}
+            prevLabel={vi ? '← Trang trước' : '← Previous'}
+            nextLabel={vi ? 'Trang sau →' : 'Next →'}
+            summary={vi
+              ? `Đang xem ${(currentPage - 1) * itemsPerPage + 1}–${Math.min(currentPage * itemsPerPage, filteredEvents.length)} trong ${filteredEvents.length} sự kiện`
+              : `Showing ${(currentPage - 1) * itemsPerPage + 1}–${Math.min(currentPage * itemsPerPage, filteredEvents.length)} of ${filteredEvents.length} events`}
+          />
+        </>
+      )}
     </div>
   );
 }

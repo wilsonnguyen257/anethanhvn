@@ -8,6 +8,8 @@ import toast from 'react-hot-toast';
 import { processImageForUpload } from '../lib/image';
 import { validateDateInput, validateImageFile, validateRequiredText } from '../lib/validation';
 import ImageCropModal from '../components/admin/ImageCropModal';
+import { PageHeader, SearchField, EmptyState, Pagination, Spinner, FieldLabel, fieldClass } from '../components/admin/AdminUI';
+import Icon from '../components/Icon';
 
 type GalleryCategory = 'mass' | 'events' | 'youth';
 
@@ -32,7 +34,7 @@ function fileToDataUrl(file: File): Promise<string> {
 }
 
 export default function AdminGallery() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [images, setImages] = useState<GalleryItem[]>([]);
   const [uploading, setUploading] = useState(false);
   const [file, setFile] = useState<File | null>(null);
@@ -250,123 +252,87 @@ export default function AdminGallery() {
     currentPage * itemsPerPage
   );
 
+  const vi = language === 'vi';
+  const fmtDate = (ms: number) =>
+    new Date(ms).toLocaleDateString(vi ? 'vi-VN' : 'en-AU', { day: 'numeric', month: 'long', year: 'numeric' });
+
   return (
     <div className="container-xl py-6 md:py-8">
-      {/* Header Section */}
-      <div className="card mb-6">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-          <div>
-            <h1 className="h2 !text-2xl">
-              {t('admin.manage_gallery')}
-            </h1>
-            <p className="text-slate-600 mt-1 text-sm">
-              {t('admin.gallery.total') || 'Total images:'} <span className="font-semibold text-brand-600">{images.length}</span>
-            </p>
-          </div>
+      <PageHeader
+        title={t('admin.manage_gallery')}
+        description={vi
+          ? 'Ảnh ở đây hiện trên trang Hình ảnh của trang web.'
+          : 'Photos here appear on the website’s Gallery page.'}
+      />
 
-          <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
-              {/* Search */}
-              <div className="relative">
-                <input aria-label={t('admin.gallery.search') || 'Search images...'}
-                    placeholder={t('admin.gallery.search') || 'Search images...'}
-                    value={searchTerm}
-                    onChange={e => { setSearchTerm(e.target.value); setCurrentPage(1); }}
-                    className="pl-10 pr-4 py-2 rounded-xl border border-slate-200 bg-surface w-full sm:w-64 focus:ring-2 focus:ring-brand-600 focus:border-transparent transition-colors"
-                />
-                <svg className="w-5 h-5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                </svg>
-              </div>
-          </div>
-        </div>
-      </div>
+      {/* Upload: choose a photo, pick a category, upload. */}
+      <section className="card mb-8">
+        <h2 className="text-xl font-semibold text-slate-900">{vi ? 'Tải ảnh mới lên' : 'Upload a new photo'}</h2>
+        {IS_FIREBASE_CONFIGURED ? (
+          <p className="mt-1 mb-5 text-[15px] text-slate-700">
+            {vi ? 'Ảnh sẽ hiện trên trang web ngay sau khi tải lên.' : 'The photo shows on the website as soon as it is uploaded.'}
+          </p>
+        ) : (
+          <p className="mt-2 mb-5 rounded-xl border border-slate-300 bg-slate-100 px-4 py-3 text-[15px] text-slate-900">
+            {t('admin.gallery.no_firebase')}
+          </p>
+        )}
 
-      <div className="card mb-6">
-        <div className="flex items-center gap-3 mb-6 pb-4 border-b border-slate-200">
-          <div className="w-10 h-10 rounded-full bg-brand-100 text-brand-600 flex items-center justify-center">
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-            </svg>
-          </div>
-          <h2 className="text-lg font-semibold text-slate-900">{t('admin.gallery.upload_new')}</h2>
-        </div>
-
-        <p className="text-sm text-slate-600 mb-6 flex items-start gap-2 bg-brand-50 p-3 rounded-xl border border-brand-100">
-          <svg className="w-5 h-5 flex-shrink-0 mt-0.5 text-brand-500" fill="currentColor" viewBox="0 0 20 20">
-            <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd"/>
-          </svg>
-          <span>{IS_FIREBASE_CONFIGURED ? t('admin.gallery.firebase_desc') : t('admin.gallery.no_firebase')}</span>
-        </p>
-
-        <div className="mb-6 max-w-xs">
-          <label htmlFor="gallery-field-1" className="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-2">
-            {t('admin.gallery.category')}
-          </label>
-          <select id="gallery-field-1"
-            value={uploadCategory}
-            onChange={(e) => setUploadCategory(e.target.value as GalleryCategory | '')}
-            className="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-surface text-slate-900 focus:ring-2 focus:ring-brand-600 focus:border-transparent cursor-pointer"
+        <div className="grid gap-5 md:grid-cols-[3fr_2fr] md:items-stretch">
+          <label
+            htmlFor="file-upload"
+            className={`flex flex-col items-center justify-center gap-2 min-h-44 px-4 py-6 text-center border-2 border-dashed rounded-xl transition-colors ${
+              uploading ? 'opacity-60' : 'cursor-pointer hover:bg-brand-50 hover:border-brand-600'
+            } ${file ? 'border-brand-600 bg-brand-50' : 'border-slate-400 bg-slate-50'}`}
           >
-            <option value="">{t('gallery.filter_all')}</option>
-            {categoryOptions.map((opt) => (
-              <option key={opt.value} value={opt.value}>{opt.label}</option>
-            ))}
-          </select>
-        </div>
+            <Icon name={file ? 'check' : 'upload'} className="w-9 h-9 text-brand-600" />
+            <span className="text-base font-semibold text-brand-700 break-all">
+              {file ? file.name : (vi ? '1. Chọn ảnh từ máy' : '1. Choose a photo')}
+            </span>
+            <span className="text-sm text-slate-700">
+              {file
+                ? (vi ? 'Bấm để chọn ảnh khác' : 'Press to choose another')
+                : (vi ? 'JPG, PNG — tối đa 10MB, tự động thu nhỏ' : 'JPG, PNG — up to 10MB, resized automatically')}
+            </span>
+            <input
+              id="file-upload"
+              type="file"
+              onChange={handleFileChange}
+              accept="image/*"
+              className="sr-only"
+              disabled={uploading}
+            />
+          </label>
 
-        <div className="flex flex-col md:flex-row gap-6">
-          <div className="flex-1">
-            <label
-              htmlFor="file-upload"
-              className={`flex flex-col items-center justify-center w-full h-40 border-2 border-dashed rounded-xl cursor-pointer transition-colors ${
-                file ? 'border-brand-500 bg-brand-50' : 'border-slate-300 bg-slate-100 hover:bg-slate-200/60'
-              }`}
-            >
-              <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                <svg className={`w-10 h-10 mb-3 ${file ? 'text-brand-500' : 'text-slate-400'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-                </svg>
-                <p className="mb-2 text-sm text-slate-600">
-                  <span className="font-semibold">{file ? file.name : t('admin.gallery.choose_file')}</span>
-                </p>
-                {!file && <p className="text-xs text-slate-600">PNG, JPG, GIF up to 10MB — automatically optimized to WebP</p>}
-              </div>
-              <input
-                id="file-upload"
-                type="file"
-                onChange={handleFileChange}
-                accept="image/*"
-                className="hidden"
-                disabled={uploading}
-              />
-            </label>
-          </div>
-          <div className="flex items-center">
+          <div className="flex flex-col gap-4 justify-end">
+            <div>
+              <FieldLabel htmlFor="gallery-category">{vi ? '2. Danh mục (không bắt buộc)' : '2. Category (optional)'}</FieldLabel>
+              <select id="gallery-category"
+                value={uploadCategory}
+                onChange={(e) => setUploadCategory(e.target.value as GalleryCategory | '')}
+                className={`${fieldClass} cursor-pointer`}
+              >
+                <option value="">{vi ? 'Không chọn' : 'None'}</option>
+                {categoryOptions.map((opt) => (
+                  <option key={opt.value} value={opt.value}>{opt.label}</option>
+                ))}
+              </select>
+            </div>
             <button
+              type="button"
               onClick={handleUpload}
               disabled={!file || uploading}
-              className="btn btn-primary w-full md:w-auto"
+              className="btn btn-primary w-full"
             >
-              {uploading ? (
-                <>
-                  <svg className="animate-spin w-5 h-5" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                  </svg>
-                  <span>{t('admin.gallery.uploading')}</span>
-                </>
-              ) : (
-                <>
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-                  </svg>
-                  <span>{t('admin.gallery.upload_button')}</span>
-                </>
-              )}
+              {uploading ? <Spinner /> : <Icon name="upload" className="w-5 h-5" />}
+              {uploading ? t('admin.gallery.uploading') : (vi ? '3. Tải ảnh lên' : '3. Upload photo')}
             </button>
+            {!file && !uploading && (
+              <p className="-mt-2 text-sm text-slate-700">{vi ? 'Chọn ảnh trước, rồi bấm “Tải ảnh lên”.' : 'Choose a photo first, then press “Upload photo”.'}</p>
+            )}
           </div>
         </div>
-      </div>
+      </section>
 
       {cropModalOpen && pendingFile && (
         <ImageCropModal
@@ -386,133 +352,125 @@ export default function AdminGallery() {
         />
       )}
 
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between mb-4">
+        <h2 className="text-xl font-semibold text-slate-900">
+          {vi ? 'Ảnh đã đăng' : 'Published photos'}
+          <span className="ml-2 rounded-full bg-slate-200 px-2.5 py-0.5 text-[15px] font-semibold text-slate-800 tabular-nums align-middle">{images.length}</span>
+        </h2>
+        <SearchField
+          label={vi ? 'Tìm ảnh' : 'Search photos'}
+          placeholder={vi ? 'Tìm theo tên ảnh...' : 'Search by photo name...'}
+          value={searchTerm}
+          onChange={(v) => { setSearchTerm(v); setCurrentPage(1); }}
+        />
+      </div>
+
       {paginatedImages.length === 0 ? (
-        <div className="card !p-12 text-center">
-          <div className="w-16 h-16 rounded-full bg-surface border border-slate-200 flex items-center justify-center mx-auto mb-4 text-slate-400">
-            <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-            </svg>
-          </div>
-          <p className="text-slate-600 font-medium">{searchTerm ? 'No matching images found' : t('admin.gallery.no_images')}</p>
-        </div>
+        searchTerm ? (
+          <EmptyState
+            icon="search"
+            title={vi ? 'Không tìm thấy ảnh nào' : 'No photos found'}
+            action={<button type="button" onClick={() => setSearchTerm('')} className="btn btn-outline">{vi ? 'Xóa tìm kiếm' : 'Clear search'}</button>}
+          />
+        ) : (
+          <EmptyState
+            icon="gallery"
+            title={vi ? 'Chưa có ảnh nào' : 'No photos yet'}
+            description={vi ? 'Dùng phần “Tải ảnh mới lên” ở trên để thêm ảnh đầu tiên.' : 'Use “Upload a new photo” above to add the first one.'}
+          />
+        )
       ) : (
         <>
-          <div className="grid gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <ul className="grid gap-4 grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {paginatedImages.map((img) => (
-              <div key={img.id} className="card !p-0 overflow-hidden">
-                <div className="relative overflow-hidden aspect-[4/3] group">
-                  <img
-                    src={img.thumbnailUrl || img.url}
-                    alt={img.name}
-                    className="w-full h-full object-cover"
-                    loading="lazy"
-                  />
-                  <div className="absolute inset-0 bg-slate-900/0 group-hover:bg-slate-900/40 transition-colors duration-200"></div>
-
-                  {/* Overlay actions — color/opacity only, nothing moves. */}
-                  <div className="absolute bottom-0 left-0 right-0 p-3 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex gap-2">
-                    <button
-                        onClick={() => startEdit(img)}
-                        className="flex-1 bg-surface text-brand-700 py-2 rounded-xl text-sm font-semibold hover:bg-slate-100 transition-colors"
-                    >
-                        {t('admin.gallery.edit')}
-                    </button>
-                    <button
-                        onClick={() => handleDelete(img.id)}
-                        className="flex-1 bg-red-600 text-surface py-2 rounded-xl text-sm font-semibold hover:bg-red-700 transition-colors"
-                    >
-                        {t('admin.gallery.delete')}
-                    </button>
-                  </div>
-                </div>
-
-                <div className="p-4">
+              <li key={img.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white flex flex-col">
+                <img
+                  src={img.thumbnailUrl || img.url}
+                  alt={img.name}
+                  className="w-full aspect-[4/3] object-cover bg-slate-100"
+                  loading="lazy"
+                />
+                <div className="p-4 flex flex-col gap-3 flex-1">
                   {editingId === img.id ? (
-                    <div className="space-y-3">
-                      <input aria-label={t('admin.gallery.name')}
-                        type="text"
-                        value={editName}
-                        onChange={(e) => setEditName(e.target.value)}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-surface text-sm focus:ring-2 focus:ring-brand-600 focus:border-transparent"
-                        placeholder={t('admin.gallery.name')}
-                        autoFocus
-                      />
-                      <input aria-label={t('admin.gallery.date')}
-                        type="date"
-                        value={editDate}
-                        onChange={(e) => setEditDate(e.target.value)}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-surface text-sm focus:ring-2 focus:ring-brand-600 focus:border-transparent"
-                      />
-                      <select aria-label={t('admin.gallery.category')}
-                        value={editCategory}
-                        onChange={(e) => setEditCategory(e.target.value as GalleryCategory | '')}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-surface text-sm focus:ring-2 focus:ring-brand-600 focus:border-transparent cursor-pointer"
-                      >
-                        <option value="">{t('gallery.filter_all')}</option>
-                        {categoryOptions.map((opt) => (
-                          <option key={opt.value} value={opt.value}>{opt.label}</option>
-                        ))}
-                      </select>
-                      <div className="flex gap-2">
-                        <button
-                          onClick={() => saveEdit(img.id)}
-                          className="btn btn-primary flex-1 !py-1.5 !px-2 text-xs"
+                    <>
+                      <div>
+                        <FieldLabel htmlFor={`gname-${img.id}`}>{t('admin.gallery.name')}</FieldLabel>
+                        <input id={`gname-${img.id}`}
+                          type="text"
+                          value={editName}
+                          onChange={(e) => setEditName(e.target.value)}
+                          className={fieldClass}
+                          autoFocus
+                        />
+                      </div>
+                      <div>
+                        <FieldLabel htmlFor={`gdate-${img.id}`}>{t('admin.gallery.date')}</FieldLabel>
+                        <input id={`gdate-${img.id}`}
+                          type="date"
+                          value={editDate}
+                          onChange={(e) => setEditDate(e.target.value)}
+                          className={fieldClass}
+                        />
+                      </div>
+                      <div>
+                        <FieldLabel htmlFor={`gcat-${img.id}`}>{t('admin.gallery.category')}</FieldLabel>
+                        <select id={`gcat-${img.id}`}
+                          value={editCategory}
+                          onChange={(e) => setEditCategory(e.target.value as GalleryCategory | '')}
+                          className={`${fieldClass} cursor-pointer`}
                         >
-                          {t('admin.gallery.save')}
-                        </button>
-                        <button
-                          onClick={cancelEdit}
-                          className="btn btn-outline flex-1 !py-1.5 !px-2 text-xs"
-                        >
+                          <option value="">{vi ? 'Không chọn' : 'None'}</option>
+                          {categoryOptions.map((opt) => (
+                            <option key={opt.value} value={opt.value}>{opt.label}</option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2 mt-auto">
+                        <button type="button" onClick={cancelEdit} className="btn btn-outline btn-sm">
                           {t('admin.gallery.cancel')}
                         </button>
+                        <button type="button" onClick={() => saveEdit(img.id)} className="btn btn-primary btn-sm">
+                          <Icon name="check" className="w-5 h-5" />
+                          {t('admin.gallery.save')}
+                        </button>
                       </div>
-                    </div>
+                    </>
                   ) : (
                     <>
-                      <div className="text-sm font-semibold text-slate-900 truncate mb-1" title={img.name}>
-                        {img.name}
-                      </div>
-                      <div className="text-xs text-slate-600 flex items-center gap-1.5">
-                        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                        </svg>
-                        <span>{new Date(img.created).toLocaleDateString()}</span>
+                      <div className="min-w-0">
+                        <p className="text-base font-semibold text-slate-900 truncate" title={img.name}>{img.name}</p>
+                        <p className="text-[15px] text-slate-700">{fmtDate(img.created)}</p>
                         {img.category && (
-                          <span className="ml-auto rounded-full bg-slate-200 text-slate-700 px-2 py-0.5 text-xs font-semibold uppercase tracking-wide">
+                          <span className="mt-1.5 inline-flex rounded-full bg-slate-200 px-2.5 py-0.5 text-[13px] font-semibold text-slate-800">
                             {categoryOptions.find((o) => o.value === img.category)?.label}
                           </span>
                         )}
                       </div>
+                      {/* Always visible — a phone has no hover to reveal them. */}
+                      <div className="grid grid-cols-2 gap-2 mt-auto">
+                        <button type="button" onClick={() => startEdit(img)} className="btn btn-outline btn-sm">
+                          <Icon name="edit" className="w-5 h-5" />
+                          {vi ? 'Sửa' : 'Edit'}
+                        </button>
+                        <button type="button" onClick={() => handleDelete(img.id)} className="btn btn-danger btn-sm">
+                          <Icon name="trash" className="w-5 h-5" />
+                          {t('admin.gallery.delete')}
+                        </button>
+                      </div>
                     </>
                   )}
                 </div>
-              </div>
+              </li>
             ))}
-          </div>
+          </ul>
 
-          {/* Pagination Controls */}
-          {totalPages > 1 && (
-            <div className="flex justify-center mt-8 gap-2">
-                <button
-                    onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                    disabled={currentPage === 1}
-                    className="px-4 py-2 rounded-xl border border-slate-200 bg-surface disabled:opacity-50 disabled:cursor-not-allowed hover:bg-slate-100 transition-colors font-medium text-slate-700"
-                >
-                    {t('admin.pagination.prev') || 'Previous'}
-                </button>
-                <span className="px-4 py-2 bg-surface border border-slate-200 rounded-xl text-slate-700 font-medium">
-                    {currentPage} / {totalPages}
-                </span>
-                <button
-                    onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                    disabled={currentPage === totalPages}
-                    className="px-4 py-2 rounded-xl border border-slate-200 bg-surface disabled:opacity-50 disabled:cursor-not-allowed hover:bg-slate-100 transition-colors font-medium text-slate-700"
-                >
-                    {t('admin.pagination.next') || 'Next'}
-                </button>
-            </div>
-          )}
+          <Pagination
+            page={currentPage}
+            totalPages={totalPages}
+            onChange={setCurrentPage}
+            prevLabel={vi ? '← Trang trước' : '← Previous'}
+            nextLabel={vi ? 'Trang sau →' : 'Next →'}
+          />
         </>
       )}
     </div>

@@ -1,4 +1,5 @@
 import { useRef, useEffect, useCallback } from 'react';
+import { useLanguage } from '../contexts/LanguageContext';
 
 interface VisualEditorProps {
   value: string;
@@ -19,6 +20,8 @@ export default function VisualEditor({
   required = false
 }: VisualEditorProps) {
   const editorRef = useRef<HTMLDivElement>(null);
+  const { language } = useLanguage();
+  const vi = language === 'vi';
 
   // Update editor content when value changes externally. Skipping the write
   // when the DOM already matches keeps the caret from jumping while typing.
@@ -171,35 +174,35 @@ export default function VisualEditor({
   };
 
   const insertLink = () => {
-    const url = prompt('Enter URL:');
+    const url = prompt(vi ? 'Dán đường dẫn (https://...):' : 'Paste the link (https://...):');
     if (url) {
       execCommand('createLink', url);
     }
   };
 
   const formatButtons = [
-    { icon: '𝐁', command: 'bold', title: 'Bold (Ctrl+B)' },
-    { icon: '𝐼', command: 'italic', title: 'Italic (Ctrl+I)' },
-    { icon: 'U̲', command: 'underline', title: 'Underline (Ctrl+U)' },
-    { icon: 'S̶', command: 'strikeThrough', title: 'Strikethrough' },
+    { icon: '𝐁', command: 'bold', title: vi ? 'Chữ đậm (Ctrl+B)' : 'Bold (Ctrl+B)' },
+    { icon: '𝐼', command: 'italic', title: vi ? 'Chữ nghiêng (Ctrl+I)' : 'Italic (Ctrl+I)' },
+    { icon: 'U̲', command: 'underline', title: vi ? 'Gạch chân (Ctrl+U)' : 'Underline (Ctrl+U)' },
+    { icon: 'S̶', command: 'strikeThrough', title: vi ? 'Gạch ngang' : 'Strikethrough' },
   ];
 
   const headingButtons = [
-    { label: 'H1', command: 'formatBlock', value: 'H1', title: 'Heading 1' },
-    { label: 'H2', command: 'formatBlock', value: 'H2', title: 'Heading 2' },
-    { label: 'H3', command: 'formatBlock', value: 'H3', title: 'Heading 3' },
-    { label: 'P', command: 'formatBlock', value: 'P', title: 'Paragraph' },
+    { label: 'H1', command: 'formatBlock', value: 'H1', title: vi ? 'Tiêu đề lớn' : 'Heading 1' },
+    { label: 'H2', command: 'formatBlock', value: 'H2', title: vi ? 'Tiêu đề vừa' : 'Heading 2' },
+    { label: 'H3', command: 'formatBlock', value: 'H3', title: vi ? 'Tiêu đề nhỏ' : 'Heading 3' },
+    { label: 'P', command: 'formatBlock', value: 'P', title: vi ? 'Đoạn văn thường' : 'Paragraph' },
   ];
 
   const listButtons = [
-    { icon: '• •', command: 'insertUnorderedList', title: 'Bullet List' },
-    { icon: '1. 2.', command: 'insertOrderedList', title: 'Numbered List' },
+    { icon: '• •', command: 'insertUnorderedList', title: vi ? 'Danh sách chấm' : 'Bullet list' },
+    { icon: '1. 2.', command: 'insertOrderedList', title: vi ? 'Danh sách số' : 'Numbered list' },
   ];
 
   const alignButtons = [
-    { icon: '≡', command: 'justifyLeft', title: 'Align Left' },
-    { icon: '≡', command: 'justifyCenter', title: 'Align Center', style: 'text-center' },
-    { icon: '≡', command: 'justifyRight', title: 'Align Right', style: 'text-right' },
+    { icon: '≡', command: 'justifyLeft', title: vi ? 'Canh trái' : 'Align left' },
+    { icon: '≡', command: 'justifyCenter', title: vi ? 'Canh giữa' : 'Align center', style: 'text-center' },
+    { icon: '≡', command: 'justifyRight', title: vi ? 'Canh phải' : 'Align right', style: 'text-right' },
   ];
 
   return (
@@ -211,7 +214,7 @@ export default function VisualEditor({
       )}
       
       {/* Toolbar */}
-      <div role="toolbar" aria-label="Text formatting" className="bg-slate-100 border border-slate-200 rounded-t-xl p-2 flex flex-wrap gap-1">
+      <div role="toolbar" aria-label={vi ? 'Định dạng chữ' : 'Text formatting'} className="bg-slate-100 border border-slate-300 border-b-0 rounded-t-xl p-2 flex flex-wrap gap-1.5">
         {/* Format buttons */}
         <div className="flex gap-1 border-r border-slate-200 pr-2">
           {formatButtons.map((btn) => (
@@ -221,7 +224,7 @@ export default function VisualEditor({
               onClick={() => execCommand(btn.command)}
               title={btn.title}
               aria-label={btn.title}
-              className="px-3 py-1.5 text-sm font-semibold bg-surface hover:bg-slate-200 border border-slate-200 rounded-lg transition-colors"
+              className="inline-flex items-center justify-center min-h-10 min-w-10 px-2.5 text-[15px] font-semibold bg-white hover:bg-brand-50 border border-slate-300 rounded-lg transition-colors"
             >
               {btn.icon}
             </button>
@@ -237,7 +240,7 @@ export default function VisualEditor({
               onClick={() => execCommand(btn.command, btn.value)}
               title={btn.title}
               aria-label={btn.title}
-              className="px-3 py-1.5 text-sm font-semibold bg-surface hover:bg-slate-200 border border-slate-200 rounded-lg transition-colors"
+              className="inline-flex items-center justify-center min-h-10 min-w-10 px-2.5 text-[15px] font-semibold bg-white hover:bg-brand-50 border border-slate-300 rounded-lg transition-colors"
             >
               {btn.label}
             </button>
@@ -253,7 +256,7 @@ export default function VisualEditor({
               onClick={() => execCommand(btn.command)}
               title={btn.title}
               aria-label={btn.title}
-              className="px-3 py-1.5 text-xs bg-surface hover:bg-slate-200 border border-slate-200 rounded-lg transition-colors"
+              className="inline-flex items-center justify-center min-h-10 min-w-10 px-2.5 text-sm font-semibold bg-white hover:bg-brand-50 border border-slate-300 rounded-lg transition-colors"
             >
               {btn.icon}
             </button>
@@ -269,7 +272,7 @@ export default function VisualEditor({
               onClick={() => execCommand(btn.command)}
               title={btn.title}
               aria-label={btn.title}
-              className={`px-3 py-1.5 text-sm bg-surface hover:bg-slate-200 border border-slate-200 rounded-lg transition-colors ${btn.style || ''}`}
+              className={`inline-flex items-center justify-center min-h-10 min-w-10 px-2.5 text-[15px] bg-white hover:bg-brand-50 border border-slate-300 rounded-lg transition-colors ${btn.style || ''}`}
             >
               {btn.icon}
             </button>
@@ -280,9 +283,9 @@ export default function VisualEditor({
         <button
           type="button"
           onClick={insertLink}
-          title="Insert Link"
-          aria-label="Insert Link"
-          className="px-3 py-1.5 text-sm bg-surface hover:bg-slate-200 border border-slate-200 rounded-lg transition-colors"
+          title={vi ? 'Chèn liên kết' : 'Insert link'}
+          aria-label={vi ? 'Chèn liên kết' : 'Insert link'}
+          className="inline-flex items-center justify-center min-h-10 min-w-10 px-2.5 text-[15px] bg-white hover:bg-brand-50 border border-slate-300 rounded-lg transition-colors"
         >
           🔗
         </button>
@@ -291,9 +294,9 @@ export default function VisualEditor({
         <button
           type="button"
           onClick={() => execCommand('removeFormat')}
-          title="Clear Formatting"
-          aria-label="Clear Formatting"
-          className="px-3 py-1.5 text-sm bg-surface hover:bg-slate-200 border border-slate-200 rounded-lg transition-colors"
+          title={vi ? 'Xóa định dạng' : 'Clear formatting'}
+          aria-label={vi ? 'Xóa định dạng' : 'Clear formatting'}
+          className="inline-flex items-center justify-center min-h-10 min-w-10 px-2.5 text-[15px] bg-white hover:bg-brand-50 border border-slate-300 rounded-lg transition-colors"
         >
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" className="h-4 w-4"><path d="M6 6l12 12M18 6L6 18" /></svg>
         </button>
@@ -310,7 +313,7 @@ export default function VisualEditor({
         aria-required={required || undefined}
         onInput={handleInput}
         onPaste={handlePaste}
-        className="w-full min-h-[200px] p-4 border border-slate-200 rounded-b-xl bg-surface text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-600 overflow-auto"
+        className="w-full min-h-[240px] p-4 border border-slate-300 rounded-b-xl bg-white text-base text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-600 overflow-auto"
         data-placeholder={placeholder}
         suppressContentEditableWarning
       />

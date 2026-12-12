@@ -109,6 +109,18 @@ input:focus, textarea:focus, select:focus {
   @apply bg-accent-400 text-white hover:bg-accent-500 active:bg-accent-600;
 }
 
+/* Smaller buttons for rows and toolbars (admin): still 44px tall, the
+   smallest comfortable touch target. */
+.btn-sm {
+  @apply min-h-11 px-4 py-2 text-[15px];
+}
+
+/* Destructive actions (archive, delete): red text on white with a red
+   edge, so they read as "careful" without shouting. Always confirmed. */
+.btn-danger {
+  @apply border border-red-300 bg-white text-red-700 hover:bg-red-50 hover:border-red-400 active:bg-red-100;
+}
+
 /* Cards: white on the warm paper with a hairline border and no shadow at
    rest. Only cards that are links get the ink-tinted hover shadow and a
    blue border — on a static card it would falsely suggest a click. */
