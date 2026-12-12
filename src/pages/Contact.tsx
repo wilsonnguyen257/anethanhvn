@@ -6,6 +6,9 @@ import { CHURCH_INFO } from '../lib/constants';
 import { submitMessage } from '../lib/messages';
 
 const MIN_FILL_MS = 3000;
+// Topics a link can preselect with ?topic=… (an event link implies 'register').
+const TOPICS = ['register', 'mass-intention', 'join', 'other'] as const;
+type Topic = (typeof TOPICS)[number];
 const COOLDOWN_MS = 30_000;
 const LAST_SENT_KEY = 'contact:last-sent';
 
@@ -15,10 +18,21 @@ export default function Contact() {
   const openedAt = useRef(Date.now());
   const [searchParams] = useSearchParams();
   const eventContext = searchParams.get('event');
+  const ministryContext = searchParams.get('ministry');
+  const topicParam = searchParams.get('topic');
+  // The topic starts blank so visitors choose it; it is only filled in when
+  // they arrived from an event (register) or a ministry (join).
+  const initialTopic: Topic | '' = eventContext
+    ? 'register'
+    : ministryContext
+      ? 'join'
+      : (TOPICS as readonly string[]).includes(topicParam ?? '')
+        ? (topicParam as Topic)
+        : '';
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [topic, setTopic] = useState('register');
+  const [topic, setTopic] = useState<Topic | ''>(initialTopic);
   const [message, setMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [sent, setSent] = useState(false);
@@ -27,10 +41,11 @@ export default function Contact() {
   const topicOptions = [
     { value: 'register', label: t('contact.topic_register') },
     { value: 'mass-intention', label: t('contact.topic_mass_intention') },
+    { value: 'join', label: t('contact.topic_join') },
     { value: 'other', label: t('contact.topic_other') },
   ];
 
-  // Only re-run when eventContext changes — depending on `language` too would
+  // Only re-run when the link context changes — depending on `language` too would
   // overwrite whatever the visitor has already typed every time they toggle
   // the language switcher, silently discarding their draft message.
   const languageRef = useRef(language);
@@ -42,8 +57,14 @@ export default function Contact() {
           ? `Tôi muốn ghi danh tham gia: ${eventContext}\n\n`
           : `I'd like to register for: ${eventContext}\n\n`
       );
+    } else if (ministryContext) {
+      setMessage(
+        languageRef.current === 'vi'
+          ? `Tôi muốn tham gia: ${ministryContext}\n\n`
+          : `I'd like to join: ${ministryContext}\n\n`
+      );
     }
-  }, [eventContext]);
+  }, [eventContext, ministryContext]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -81,7 +102,12 @@ export default function Contact() {
         email,
         message,
         // firestore.rules caps context at 500 characters
-        context: (eventContext ? `Re: ${eventContext}` : topicLabel)?.slice(0, 450),
+        context: (eventContext
+          ? `Re: ${eventContext}`
+          : ministryContext && topic === 'join'
+            ? `${topicLabel}: ${ministryContext}`
+            : topicLabel
+        )?.slice(0, 450),
       });
       try {
         localStorage.setItem(LAST_SENT_KEY, String(Date.now()));
@@ -92,6 +118,7 @@ export default function Contact() {
       setName('');
       setEmail('');
       setMessage('');
+      setTopic('');
     } catch {
       setError(t('contact.send_error'));
     } finally {
@@ -124,7 +151,11 @@ export default function Contact() {
                 <div role="status" className="flex flex-col items-center text-center gap-3 py-8">
                   <span className="w-12 h-12 rounded-full bg-green-100 text-green-700 flex items-center justify-center"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="h-6 w-6"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></span>
                   <p className="font-semibold text-slate-900">{t('contact.success_message')}</p>
-                  <button onClick={() => setSent(false)} className="text-sm text-brand-600 font-semibold hover:underline">
+                  <p className="text-slate-600 max-w-sm">
+                    {t('contact.success_next')}{' '}
+                    <a href={`tel:${CHURCH_INFO.PHONE}`} className="font-semibold text-brand-600 hover:underline whitespace-nowrap">{CHURCH_INFO.PHONE}</a>.
+                  </p>
+                  <button type="button" onClick={() => setSent(false)} className="min-h-11 px-3 text-brand-600 font-semibold hover:underline">
                     {t('contact.send_another')}
                   </button>
                 </div>
@@ -173,10 +204,12 @@ export default function Contact() {
                     <label htmlFor="contact-topic" className="block text-sm font-semibold text-slate-700 mb-1.5">{t('contact.subject')}</label>
                     <select
                       id="contact-topic"
+                      required
                       value={topic}
-                      onChange={(e) => setTopic(e.target.value)}
+                      onChange={(e) => setTopic(e.target.value as Topic | '')}
                       className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-surface text-slate-900 focus:ring-2 focus:ring-brand-600 focus:border-transparent cursor-pointer"
                     >
+                      <option value="" disabled>{t('contact.topic_choose')}</option>
                       {topicOptions.map((opt) => (
                         <option key={opt.value} value={opt.value}>{opt.label}</option>
                       ))}

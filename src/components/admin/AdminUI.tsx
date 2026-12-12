@@ -31,6 +31,9 @@ export function Segmented<T extends string>({
   options: { value: T; label: string; count?: number }[];
   onChange: (value: T) => void;
 }) {
+  // Three labels side by side don't fit a phone, so there each count sits
+  // under its label instead of beside it.
+  const stack = options.length >= 3;
   return (
     <div role="group" aria-label={label} className="inline-flex w-full sm:w-auto rounded-xl border border-slate-300 bg-slate-100 p-1">
       {options.map((opt) => {
@@ -41,7 +44,9 @@ export function Segmented<T extends string>({
             type="button"
             aria-pressed={active}
             onClick={() => onChange(opt.value)}
-            className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-2 min-h-11 rounded-[10px] px-4 text-[15px] font-semibold transition-colors duration-200 ${
+            className={`flex-1 sm:flex-none inline-flex items-center justify-center whitespace-nowrap min-h-11 rounded-[10px] text-[15px] font-semibold transition-colors duration-200 ${
+              stack ? 'flex-col gap-1 px-2 py-1.5 sm:flex-row sm:gap-2 sm:px-4 sm:py-0' : 'gap-2 px-4'
+            } ${
               active ? 'bg-white text-brand-700 shadow-[0_1px_2px_rgba(28,26,23,0.12)]' : 'text-slate-700 hover:text-brand-700'
             }`}
           >
@@ -145,7 +150,7 @@ export function Spinner({ className = 'h-5 w-5' }: { className?: string }) {
 export function FormActions({ children }: { children: ReactNode }) {
   return (
     <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] md:bottom-0 z-30 mt-6 -mx-4 sm:-mx-6 lg:-mx-8 border-t border-slate-200 bg-white px-4 py-3 sm:px-6 lg:px-8">
-      <div className="max-w-3xl flex gap-3 justify-end [&>*:last-child]:flex-1 sm:[&>*:last-child]:flex-none">{children}</div>
+      <div className="max-w-3xl flex flex-wrap gap-2 sm:gap-3 justify-end [&>*]:whitespace-nowrap max-sm:[&>*]:!px-4 [&>*:last-child]:flex-1 sm:[&>*:last-child]:flex-none">{children}</div>
     </div>
   );
 }

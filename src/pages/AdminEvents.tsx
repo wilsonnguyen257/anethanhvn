@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { v4 as uuidv4 } from 'uuid';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -40,7 +40,8 @@ export default function AdminEvents() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [restoringId, setRestoringId] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'active' | 'archive'>('active');
+  const [publishingId, setPublishingId] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<'active' | 'draft' | 'archive'>('active');
   const [pendingImageFile, setPendingImageFile] = useState<File | null>(null);
   const [cropModalOpen, setCropModalOpen] = useState(false);
   const retentionDays = 90;
@@ -157,7 +158,9 @@ export default function AdminEvents() {
   };
 
   // Save (create or update)
-  const handleSave = async () => {
+  // mode: 'publish' puts it on the website, 'draft' keeps it hidden,
+  // 'keep' saves an edit without changing whether it is published.
+  const handleSave = async (mode: 'publish' | 'draft' | 'keep' = 'keep') => {
     // Validate required fields to prevent blank events
     if (!formData.nameVi.trim() || !formData.date || !formData.time || !formData.location.trim()) {
       toast.error(language === 'vi' ? 'Vui lòng điền đầy đủ Tên, Ngày, Giờ và Địa điểm.' : 'Please fill in Name, Date, Time, and Location.');
@@ -182,9 +185,14 @@ export default function AdminEvents() {
       return;
     }
 
+    const existingStatus = editingId ? events.find(e => e.id === editingId)?.status : undefined;
+    const nextStatus: Event['status'] =
+      mode === 'publish' ? 'published' : mode === 'draft' ? 'draft' : existingStatus === 'draft' ? 'draft' : 'published';
+
     const event: Event = editingId
       ? {
           ...events.find(e => e.id === editingId)!,
+          status: nextStatus,
           name: { vi: formData.nameVi, en: nameEn },
           date: formData.date,
           time: formData.time,
@@ -208,7 +216,7 @@ export default function AdminEvents() {
           facebookLink: facebook.normalized,
           youtubeLink: youtube.normalized,
           driveLink: drive.normalized,
-          status: 'published',
+          status: nextStatus,
         };
 
     const updated = editingId
@@ -226,7 +234,11 @@ export default function AdminEvents() {
       resetForm();
       setFormOpen(false);
       window.scrollTo({ top: 0 });
-      toast.success(language === 'vi' ? 'Đã lưu thành công!' : 'Saved successfully!');
+      setActiveTab(nextStatus === 'draft' ? 'draft' : 'active');
+      setCurrentPage(1);
+      toast.success(nextStatus === 'draft'
+        ? (language === 'vi' ? 'Đã lưu nháp. Bấm “Xem trước” để xem trước khi đăng.' : 'Draft saved. Press “Preview” to check it before publishing.')
+        : (language === 'vi' ? 'Đã lưu thành công!' : 'Saved successfully!'));
     } catch (err) {
       console.error('Save error:', err);
       toast.error(language === 'vi' ? 'Lỗi khi lưu. Vui lòng thử lại.' : 'Error saving. Please try again.');
@@ -244,7 +256,7 @@ export default function AdminEvents() {
     
     // Optimistically update the UI
     const originalEvents = [...events];
-    const updated: Event[] = events.map(e => e.id === id ? { ...e, status: 'deleted' as const, deletedAt: new Date().toISOString() } : e);
+    const updated: Event[] = events.map(e => e.id === id ? { ...e, status: 'deleted' as const, archivedFrom: e.status === 'draft' ? 'draft' as const : 'published' as const, deletedAt: new Date().toISOString() } : e);
     const eventToUpdate = updated.find(e => e.id === id);
     if (!eventToUpdate) return;
 
@@ -271,7 +283,7 @@ export default function AdminEvents() {
 
   const handleRestore = async (id: string) => {
     setRestoringId(id);
-    const updated: Event[] = events.map(e => e.id === id ? { ...e, status: 'published' as const, deletedAt: undefined } : e);
+    const updated: Event[] = events.map(e => e.id === id ? { ...e, status: e.archivedFrom === 'draft' ? 'draft' as const : 'published' as const, archivedFrom: undefined, deletedAt: undefined } : e);
     const eventToUpdate = updated.find(e => e.id === id);
     if (!eventToUpdate) return;
 
@@ -287,6 +299,30 @@ export default function AdminEvents() {
       toast.error(language === 'vi' ? 'Lỗi khi khôi phục.' : 'Error restoring.');
     } finally {
       setRestoringId(null);
+    }
+  };
+
+  // Puts a draft on the website.
+  const handlePublish = async (id: string) => {
+    setPublishingId(id);
+    const updated: Event[] = events.map(e => e.id === id ? { ...e, status: 'published' as const } : e);
+    const item = updated.find(e => e.id === id);
+    if (!item) {
+      setPublishingId(null);
+      return;
+    }
+    try {
+      await Promise.all([
+        saveItem('events', item),
+        logAuditAction('event.update', { id }),
+      ]);
+      setEvents(updated);
+      toast.success(language === 'vi' ? 'Đã đăng lên trang web!' : 'Published on the website!');
+    } catch (err) {
+      console.error('Publish error:', err);
+      toast.error(language === 'vi' ? 'Lỗi khi đăng. Vui lòng thử lại.' : 'Error publishing. Please try again.');
+    } finally {
+      setPublishingId(null);
     }
   };
 
@@ -347,7 +383,8 @@ export default function AdminEvents() {
   // Filter and Sort
   const filteredEvents = events
     .filter(e => {
-      if (activeTab === 'active' && e.status === 'deleted') return false;
+      if (activeTab === 'active' && (e.status === 'deleted' || e.status === 'draft')) return false;
+      if (activeTab === 'draft' && e.status !== 'draft') return false;
       if (activeTab === 'archive' && e.status !== 'deleted') return false;
       
       if (!searchTerm) return true;
@@ -394,12 +431,32 @@ export default function AdminEvents() {
     d ? parseEventDate(d).toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '';
   const daysLeft = (e: Event) =>
     e.deletedAt ? Math.max(0, retentionDays - Math.floor((Date.now() - new Date(e.deletedAt).getTime()) / (1000 * 60 * 60 * 24))) : retentionDays;
-  const activeCount = events.filter((e) => e.status !== 'deleted').length;
-  const archiveCount = events.length - activeCount;
+  const draftCount = events.filter((e) => e.status === 'draft').length;
+  const archiveCount = events.filter((e) => e.status === 'deleted').length;
+  const activeCount = events.length - draftCount - archiveCount;
   const eventName = (e: Event) => e.name?.vi || e.name?.en || (vi ? 'Sự kiện chưa có tên' : 'Unnamed event');
 
   const rowActions = (e: Event) =>
-    activeTab === 'active' ? (
+    activeTab === 'draft' ? (
+      <>
+        <Link to={`/events/${e.id}`} target="_blank" rel="noopener noreferrer" className="btn btn-outline btn-sm">
+          <Icon name="eye" className="w-5 h-5" />
+          {vi ? 'Xem trước' : 'Preview'}
+        </Link>
+        <button type="button" onClick={() => handlePublish(e.id)} disabled={publishingId === e.id} className="btn btn-primary btn-sm">
+          {publishingId === e.id ? <Spinner /> : <Icon name="check" className="w-5 h-5" />}
+          {vi ? 'Đăng' : 'Publish'}
+        </button>
+        <button type="button" onClick={() => handleEdit(e)} className="btn btn-outline btn-sm">
+          <Icon name="edit" className="w-5 h-5" />
+          {vi ? 'Sửa' : 'Edit'}
+        </button>
+        <button type="button" onClick={() => handleDelete(e.id)} disabled={deletingId === e.id} className="btn btn-danger btn-sm">
+          {deletingId === e.id ? <Spinner /> : <Icon name="archive" className="w-5 h-5" />}
+          {vi ? 'Lưu trữ' : 'Archive'}
+        </button>
+      </>
+    ) : activeTab === 'active' ? (
       <>
         <button type="button" onClick={() => handleEdit(e)} className="btn btn-outline btn-sm">
           <Icon name="edit" className="w-5 h-5" />
@@ -424,7 +481,11 @@ export default function AdminEvents() {
     );
 
   const statusChip = (e: Event) =>
-    activeTab === 'archive' ? (
+    activeTab === 'draft' ? (
+      <span className="inline-flex items-center rounded-full bg-brand-50 px-2.5 py-0.5 text-[13px] font-semibold text-brand-700">
+        {vi ? 'Bản nháp · chưa hiện trên trang' : 'Draft · not on the website'}
+      </span>
+    ) : activeTab === 'archive' ? (
       <span className="inline-flex items-center rounded-full bg-slate-200 px-2.5 py-0.5 text-[13px] font-semibold text-slate-800">
         {vi ? `Còn ${daysLeft(e)} ngày trước khi xóa` : `${daysLeft(e)} days until deleted`}
       </span>
@@ -446,6 +507,8 @@ export default function AdminEvents() {
         <Icon name="events" className="w-6 h-6" />
       </span>
     );
+
+  const editingPublished = !!editingId && events.find((e) => e.id === editingId)?.status !== 'draft';
 
   // ---- Form view -------------------------------------------------------
   if (formOpen) {
@@ -651,15 +714,22 @@ export default function AdminEvents() {
           <button type="button" onClick={closeForm} className="btn btn-outline">
             {vi ? 'Hủy' : 'Cancel'}
           </button>
-          <button type="button" onClick={handleSave} disabled={uploading || isSubmitting} className="btn btn-primary sm:min-w-48">
-            {(uploading || isSubmitting) ? <Spinner /> : <Icon name="check" className="w-5 h-5" />}
+          {!editingPublished && (
+            <button type="button" onClick={() => handleSave('draft')} disabled={uploading || isSubmitting} className="btn btn-outline">
+              {vi ? 'Lưu nháp' : 'Save draft'}
+            </button>
+          )}
+          <button type="button" onClick={() => handleSave(editingPublished ? 'keep' : 'publish')} disabled={uploading || isSubmitting} className="btn btn-primary sm:min-w-48">
+            {(uploading || isSubmitting) ? <Spinner /> : <Icon name="check" className="w-5 h-5 max-[359px]:hidden" />}
             {uploading
               ? (vi ? 'Đang tải ảnh...' : 'Uploading...')
               : isSubmitting
                 ? (vi ? 'Đang lưu...' : 'Saving...')
-                : editingId
+                : editingPublished
                   ? (vi ? 'Lưu thay đổi' : 'Save changes')
-                  : (vi ? 'Đăng sự kiện' : 'Publish event')}
+                  : editingId
+                    ? (vi ? 'Đăng' : 'Publish')
+                    : <><span className="sm:hidden">{vi ? 'Đăng' : 'Publish'}</span><span className="hidden sm:inline">{(vi ? 'Đăng sự kiện' : 'Publish event')}</span></>}
           </button>
         </FormActions>
       </div>
@@ -689,7 +759,8 @@ export default function AdminEvents() {
           value={activeTab}
           onChange={(v) => { setActiveTab(v); setCurrentPage(1); }}
           options={[
-            { value: 'active', label: vi ? 'Đang hiển thị' : 'Published', count: activeCount },
+            { value: 'active', label: vi ? 'Đã đăng' : 'Published', count: activeCount },
+            { value: 'draft', label: vi ? 'Bản nháp' : 'Drafts', count: draftCount },
             { value: 'archive', label: vi ? 'Lưu trữ' : 'Archive', count: archiveCount },
           ]}
         />
@@ -716,6 +787,14 @@ export default function AdminEvents() {
         </div>
       </div>
 
+      {activeTab === 'draft' && (
+        <p className="mb-4 rounded-xl border border-slate-200 bg-white px-4 py-3 text-[15px] text-slate-800">
+          {vi
+            ? 'Bản nháp chỉ quản trị viên thấy. Bấm “Xem trước” để xem như trên trang web, rồi bấm “Đăng” khi đã sẵn sàng.'
+            : 'Only admins can see drafts. Press “Preview” to see one as it will look on the website, then “Publish” when it is ready.'}
+        </p>
+      )}
+
       {activeTab === 'archive' && (
         <p className="mb-4 rounded-xl border border-slate-200 bg-white px-4 py-3 text-[15px] text-slate-800">
           {vi
@@ -731,6 +810,12 @@ export default function AdminEvents() {
             title={vi ? 'Không tìm thấy sự kiện nào' : 'No events found'}
             description={vi ? `Không có sự kiện nào khớp với “${searchTerm}”.` : `Nothing matches “${searchTerm}”.`}
             action={<button type="button" onClick={() => setSearchTerm('')} className="btn btn-outline">{vi ? 'Xóa tìm kiếm' : 'Clear search'}</button>}
+          />
+        ) : activeTab === 'draft' ? (
+          <EmptyState
+            icon="edit"
+            title={vi ? 'Không có bản nháp nào' : 'No drafts'}
+            description={vi ? 'Khi viết, bấm “Lưu nháp” để lưu lại mà chưa đăng lên trang.' : 'While writing, press “Save draft” to keep it without putting it on the website.'}
           />
         ) : activeTab === 'archive' ? (
           <EmptyState icon="archive" title={vi ? 'Lưu trữ đang trống' : 'The archive is empty'} />

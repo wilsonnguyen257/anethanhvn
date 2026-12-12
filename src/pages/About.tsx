@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useLanguage } from '../contexts/LanguageContext';
 import SEO from '../components/SEO';
 
@@ -48,8 +49,9 @@ export default function About() {
               <footer className="mt-4 text-sm text-slate-600">
                 {t('about.history_source')}{' '}
                 <a
-                  href="/documents/So-Luoc-Lich-Su-CD-Ane-Thanh-Oct-2026.docx"
-                  download
+                  href="/documents/So-Luoc-Lich-Su-CD-Ane-Thanh-Oct-2026.pdf"
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="text-brand-600 underline underline-offset-2 hover:text-brand-700"
                 >
                   {t('about.history_download')}
@@ -175,9 +177,9 @@ export default function About() {
             <a href="tel:0422-400-116" className="btn bg-surface text-slate-900 hover:bg-slate-100">
               {t('about.call')}
             </a>
-            <a href="mailto:anethanhvn@gmail.com" className="btn border border-white/20 text-surface hover:bg-white/10">
-              {t('about.email')}
-            </a>
+            <Link to="/contact?topic=join" className="btn border border-white/20 text-surface hover:bg-white/10">
+              {t('about.message')}
+            </Link>
           </div>
         </div>
       </section>

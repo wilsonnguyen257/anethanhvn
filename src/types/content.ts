@@ -30,6 +30,8 @@ export interface ReflectionFormData {
   youtubeLink?: string;
   driveLink?: string;
   status?: 'draft' | 'published' | 'deleted';
+  // What it was before it was archived, so Restore puts a draft back as a draft.
+  archivedFrom?: 'draft' | 'published';
   deletedAt?: string;
 }
 
@@ -55,6 +57,7 @@ export interface Event {
   youtubeLink?: string;
   driveLink?: string;
   status: 'draft' | 'published' | 'deleted';
+  archivedFrom?: 'draft' | 'published';
   deletedAt?: string;
 }
 
