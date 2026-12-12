@@ -47,12 +47,14 @@ export default function About() {
             <blockquote className="mt-14 border-l-2 border-brand-600 pl-6">
               <p className="font-serif text-lg md:text-xl text-slate-800 leading-relaxed">{t('about.history_closing')}</p>
               <footer className="mt-4 text-sm text-slate-600">
-                {t('about.history_source')}{' '}
+                <p>{t('about.history_source')}</p>
+                {/* A button, not a word in the small print: it's the one
+                    thing to do here, and a 19px-tall link is hard to tap. */}
                 <a
                   href="/documents/So-Luoc-Lich-Su-CD-Ane-Thanh-Oct-2026.pdf"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-brand-600 underline underline-offset-2 hover:text-brand-700"
+                  className="btn btn-outline btn-sm mt-4"
                 >
                   {t('about.history_download')}
                 </a>
@@ -68,7 +70,7 @@ export default function About() {
           <h2 className="h2 text-center mb-12">{t('about.mission_vision')}</h2>
           <div className="grid md:grid-cols-2 gap-6 max-w-5xl mx-auto">
             {/* Mission Card */}
-            <div className="card !bg-surface !p-8">
+            <div className="card !bg-surface !p-6 sm:!p-8">
               <div className="w-14 h-14 rounded-full bg-surface border border-slate-200 flex items-center justify-center mb-6 text-brand-600">
                 <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -86,7 +88,7 @@ export default function About() {
             </div>
 
             {/* Vision Card */}
-            <div className="card !bg-surface !p-8">
+            <div className="card !bg-surface !p-6 sm:!p-8">
               <div className="w-14 h-14 rounded-full bg-surface border border-slate-200 flex items-center justify-center mb-6 text-brand-600">
                 <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -133,7 +135,7 @@ export default function About() {
                 <h3 className="text-lg font-semibold text-slate-900 mb-4">{t(`about.${key}`)}</h3>
                 <ul className="space-y-2.5 pt-1">
                   {[1, 2, 3].map((num) => (
-                    <li key={num} className="flex items-start gap-2.5 text-sm text-slate-600">
+                    <li key={num} className="flex items-start gap-2.5 text-slate-700">
                       <span className="text-brand-500 mt-0.5">·</span>
                       <span>{t(`about.${key}_${num}`)}</span>
                     </li>
@@ -149,8 +151,10 @@ export default function About() {
       <section className="bg-slate-100 border-y border-slate-200 py-20">
         <div className="container-xl">
           <h2 className="h2 text-center mb-12">{t('about.leadership')}</h2>
-          <div className="max-w-4xl mx-auto card !bg-surface !p-8">
-            <div className="flex items-start gap-6">
+          <div className="max-w-4xl mx-auto card !bg-surface !p-6 sm:!p-8">
+            {/* Icon above the text on phones, beside it from sm up — side by
+                side on a phone squeezes the text to three words a line. */}
+            <div className="flex flex-col sm:flex-row items-start gap-4 sm:gap-6">
               <div className="flex-shrink-0 w-14 h-14 rounded-full bg-surface border border-slate-200 flex items-center justify-center text-brand-600">
                 <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
@@ -173,11 +177,11 @@ export default function About() {
           <p className="text-slate-400 max-w-xl mx-auto mb-8 leading-relaxed">
             {t('about.join_desc')}
           </p>
-          <div className="flex flex-wrap justify-center gap-3">
-            <a href="tel:0422-400-116" className="btn bg-surface text-slate-900 hover:bg-slate-100">
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+            <a href="tel:0422-400-116" className="btn w-full max-w-xs sm:w-auto bg-surface text-slate-900 hover:bg-slate-100">
               {t('about.call')}
             </a>
-            <Link to="/contact?topic=join" className="btn border border-white/20 text-surface hover:bg-white/10">
+            <Link to="/contact?topic=join" className="btn w-full max-w-xs sm:w-auto border border-white/20 text-surface hover:bg-white/10">
               {t('about.message')}
             </Link>
           </div>

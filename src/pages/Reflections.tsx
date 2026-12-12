@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { useLanguage } from "../contexts/LanguageContext";
 import { subscribeJson } from "../lib/storage";
 import ReflectionCover from "../components/ReflectionCover";
+import { htmlToText, splitReadings, withoutLeadingTitle } from "../lib/format";
 
 type Reflection = {
   title: {
@@ -21,12 +22,6 @@ type Reflection = {
 };
 type ReflectionItem = Reflection & { id: string };
 
-// Helper function to strip HTML tags for preview text
-const stripHtml = (html: string): string => {
-  const tmp = document.createElement('div');
-  tmp.innerHTML = html;
-  return tmp.textContent || tmp.innerText || '';
-};
 
 export default function Reflections() {
   const { t, language } = useLanguage();
@@ -147,7 +142,8 @@ export default function Reflections() {
                         )}
                       </div>
                       <p className="text-sm text-slate-600 leading-relaxed line-clamp-3">
-                        {stripHtml(reflection.content[language] || reflection.content.vi)}
+                        {/* Prose first: the repeated title and the readings line are skipped. */}
+                        {splitReadings(withoutLeadingTitle(htmlToText(reflection.content[language] || reflection.content.vi), reflection.title[language] || reflection.title.vi)).excerpt}
                       </p>
                       <span className="text-brand-600 font-semibold text-sm mt-1">{t('reflections.read_more')}</span>
                     </div>

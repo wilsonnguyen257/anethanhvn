@@ -58,6 +58,12 @@ export default function Gallery() {
     return () => { unsub(); };
   }, []);
 
+  const usedFilters = filters.filter((f) => f.value === 'all' || images.some((img) => img.category === f.value));
+  // If the chosen category empties (photos re-categorised), fall back to all.
+  useEffect(() => {
+    if (categoryFilter !== 'all' && !images.some((img) => img.category === categoryFilter)) setCategoryFilter('all');
+  }, [images, categoryFilter]);
+
   const filteredSorted = useMemo(() => {
     const filtered = categoryFilter === 'all'
       ? images
@@ -74,7 +80,9 @@ export default function Gallery() {
 
   // Photos from the old gallery list were saved without a name.
   const fmtDate = (ms: number) => new Date(ms).toLocaleDateString(language === 'vi' ? 'vi-VN' : 'en-US');
-  const photoLabel = (img: GalleryItem) => img.name || `${t('gallery.photo')} ${fmtDate(img.created)}`;
+  // Names default to the uploaded file's name; visitors don't need ".jpg".
+  const photoName = (img: GalleryItem) => (img.name || '').replace(/\.(jpe?g|png|webp|gif|heic|heif)$/i, '');
+  const photoLabel = (img: GalleryItem) => photoName(img) || `${t('gallery.photo')} ${fmtDate(img.created)}`;
 
   return (
     <div className="bg-surface">
@@ -92,16 +100,18 @@ export default function Gallery() {
 
       {/* Category filter row — centered, selected = primary, per the
           prototype. Categories are admin-assigned per photo on upload. */}
-      {!loading && images.length > 0 && (
+      {/* Only categories that have photos: a filter that always leads to
+          "no photos found" is a dead end. No categories used, no filter row. */}
+      {!loading && usedFilters.length > 1 && (
         <section className="pt-10">
           <div className="container-xl flex gap-2 justify-center flex-wrap">
-            {filters.map((f) => (
+            {usedFilters.map((f) => (
               <button
                 key={f.value}
                 type="button"
                 aria-pressed={categoryFilter === f.value}
                 onClick={() => setCategoryFilter(f.value)}
-                className={`btn !py-2 !px-4 text-sm ${categoryFilter === f.value ? 'btn-primary' : 'btn-outline'}`}
+                className={`btn !py-2 !px-3 sm:!px-4 text-sm ${categoryFilter === f.value ? 'btn-primary' : 'btn-outline'}`}
               >
                 {f.label}
               </button>
@@ -157,7 +167,6 @@ export default function Gallery() {
                         role="button"
                         tabIndex={0}
                         aria-haspopup="dialog"
-                        aria-label={photoLabel(img)}
                         className="group card !p-0 overflow-hidden cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
                         onClick={() => setLightboxImg(img)}
                         onKeyDown={(e) => {
@@ -170,19 +179,22 @@ export default function Gallery() {
                         <div className="h-[200px] bg-slate-200 overflow-hidden relative">
                           <img
                             src={img.thumbnailUrl || img.url}
-                            alt={photoLabel(img)}
+                            alt=""
                             className="w-full h-full object-cover"
                             loading="lazy"
                           />
                         </div>
 
                         <div className="px-4 py-3 border-t border-slate-200 text-center">
-                          {img.name && (
-                            <p className="text-sm font-semibold text-slate-800 line-clamp-1 mb-0.5" title={img.name}>
-                              {img.name}
+                          {/* The caption names the tile for screen readers too,
+                              so what's heard matches what's shown. */}
+                          {photoName(img) && (
+                            <p className="text-sm font-semibold text-slate-800 line-clamp-1 mb-0.5" title={photoName(img)}>
+                              {photoName(img)}
                             </p>
                           )}
                           <p className="nums-lining text-sm text-slate-600">
+                            {!photoName(img) && <span className="sr-only">{t('gallery.photo')} </span>}
                             {fmtDate(img.created)}
                           </p>
                         </div>

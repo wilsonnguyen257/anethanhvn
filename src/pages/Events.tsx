@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from "react";
+import { Fragment, useEffect, useState, useMemo } from "react";
 import { Link } from "react-router-dom";
 import SEO from "../components/SEO";
 import type { Event } from "../types/content";
@@ -6,13 +6,8 @@ import { subscribeJson } from "../lib/storage";
 import { useLanguage } from "../contexts/LanguageContext";
 import { hasEventPassed, parseEventDate } from "../lib/timezone";
 import { CHURCH_INFO } from "../lib/constants";
+import { formatEventTime, htmlToText, shortLocation, withoutLeadingTitle } from "../lib/format";
 
-// Strip HTML for the two-line body preview inside each event card.
-const stripHtml = (html: string): string => {
-  const tmp = document.createElement('div');
-  tmp.innerHTML = html;
-  return tmp.textContent || tmp.innerText || '';
-};
 
 export default function Events() {
   const { t, language } = useLanguage();
@@ -104,15 +99,15 @@ export default function Events() {
             <div className="rounded-xl overflow-hidden border border-slate-200 h-40">
               <iframe
                 src={CHURCH_INFO.MAPS_EMBED_URL}
-                title="Church location"
+                title={t('home.venue')}
                 className="w-full h-full"
                 style={{ border: 0 }}
                 loading="lazy"
                 referrerPolicy="no-referrer-when-downgrade"
               ></iframe>
             </div>
-            <a href={CHURCH_INFO.MAPS_LINK} target="_blank" rel="noopener noreferrer" className="text-brand-600 font-semibold text-sm hover:underline self-start">
-              {t('home.directions')}
+            <a href={CHURCH_INFO.MAPS_LINK} target="_blank" rel="noopener noreferrer" className="link inline-flex items-center min-h-11 font-semibold self-start">
+              {t('home.directions')} <span aria-hidden="true" className="ml-1">→</span>
             </a>
           </div>
 
@@ -167,12 +162,22 @@ export default function Events() {
                       <h3 className="font-serif text-lg font-bold text-slate-900 group-hover:text-brand-600 transition-colors leading-snug">
                         {event.name[language] || event.name.vi}
                       </h3>
+                      {/* Date, time and place each stay whole; the line breaks between them. */}
                       <p className="nums-lining text-sm text-slate-600">
-                        {parseEventDate(event.date).toLocaleDateString(language === 'vi' ? 'vi-VN' : 'en-US', { weekday: 'short', day: '2-digit', month: 'short' })} · {event.time} · {event.location}
+                        {[
+                          parseEventDate(event.date).toLocaleDateString(language === 'vi' ? 'vi-VN' : 'en-US', { weekday: 'short', day: '2-digit', month: 'short' }),
+                          formatEventTime(event.time, language),
+                          shortLocation(event.location, t('home.venue')),
+                        ].filter(Boolean).map((part, i) => (
+                          <Fragment key={i}>
+                            {i > 0 && ' · '}
+                            <span className={part.length < 30 ? 'whitespace-nowrap' : undefined}>{part}</span>
+                          </Fragment>
+                        ))}
                       </p>
                       {event.content && (
                         <p className="text-sm text-slate-600 leading-relaxed line-clamp-2">
-                          {stripHtml(event.content[language] || event.content.vi)}
+                          {withoutLeadingTitle(htmlToText(event.content[language] || event.content.vi), event.name[language] || event.name.vi)}
                         </p>
                       )}
                     </div>

@@ -8,6 +8,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { useSignedIn } from '../lib/useSignedIn';
 import DraftBanner from '../components/DraftBanner';
 import { hasEventPassed, parseEventDate, parseEventTime, MELBOURNE_TIMEZONE } from '../lib/timezone';
+import { formatEventTime } from '../lib/format';
 import { sanitizeRichHtml } from '../lib/sanitizeHtml';
 import { buildEventJsonLd, SITE_URL } from '../lib/seo';
 import { withLanguagePrefix } from '../lib/locale';
@@ -189,23 +190,25 @@ export default function EventDetail() {
             </h1>
 
             <p className="text-sm text-slate-600">
-              {formattedDate} · {event.time} · {event.location}
+              {formattedDate} · {formatEventTime(event.time, language)} · {event.location}
             </p>
 
             {(facebookLink || youtubeLink || driveLink) && (
               <div className="flex flex-wrap gap-3 justify-center mt-1">
+                {/* Site buttons, not brand colours: white on Facebook blue,
+                    YouTube red or Drive green is too faint to read easily. */}
                 {facebookLink && (
-                  <a href={facebookLink} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-white bg-[#1877F2] hover:opacity-90 rounded-xl px-4 py-2 text-sm font-semibold transition-opacity">
+                  <a href={facebookLink} target="_blank" rel="noopener noreferrer" className="btn btn-outline btn-sm">
                     Facebook
                   </a>
                 )}
                 {youtubeLink && (
-                  <a href={youtubeLink} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-white bg-[#FF0000] hover:opacity-90 rounded-xl px-4 py-2 text-sm font-semibold transition-opacity">
+                  <a href={youtubeLink} target="_blank" rel="noopener noreferrer" className="btn btn-outline btn-sm">
                     YouTube
                   </a>
                 )}
                 {driveLink && (
-                  <a href={driveLink} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-white bg-[#1FA463] hover:opacity-90 rounded-xl px-4 py-2 text-sm font-semibold transition-opacity">
+                  <a href={driveLink} target="_blank" rel="noopener noreferrer" className="btn btn-outline btn-sm">
                     Drive
                   </a>
                 )}
@@ -265,7 +268,9 @@ export default function EventDetail() {
                   yet store: registration hands off to Liên lạc so a real
                   person confirms it, until a dedicated registrations
                   collection ships alongside the admin message inbox. */}
-              <div className="card flex flex-col gap-4">
+              {/* First on phones, where the readings below it can run for
+                  thousands of pixels; beside them (and kept in view) from md up. */}
+              <div className="card flex flex-col gap-4 order-first md:order-none md:sticky md:top-24">
                 {!isPast && (
                   <div className="pb-4 border-b border-slate-200">
                     <EventCountdown eventDate={event.date} eventTime={event.time} />
@@ -283,7 +288,7 @@ export default function EventDetail() {
                   rel="noopener noreferrer"
                   className="btn btn-outline w-full justify-center"
                 >
-                  + Google Calendar
+                  {t('home.add_to_calendar')}
                 </a>
               </div>
             </div>

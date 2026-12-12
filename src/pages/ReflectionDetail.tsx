@@ -10,6 +10,9 @@ import { sanitizeRichHtml } from "../lib/sanitizeHtml";
 import { buildArticleJsonLd, SITE_URL } from "../lib/seo";
 import { withLanguagePrefix } from "../lib/locale";
 import { getFacebookPluginUrl, getGoogleDriveEmbedUrl, getYouTubeEmbedUrl, validateOptionalExternalUrl } from "../lib/validation";
+import { htmlToText } from "../lib/format";
+import { parseEventDate } from "../lib/timezone";
+import toast from "react-hot-toast";
 
 type Reflection = {
   title: {
@@ -105,22 +108,16 @@ export default function ReflectionDetail() {
   const youtubeEmbedUrl = getYouTubeEmbedUrl(youtubeLink);
   const driveEmbedUrl = getGoogleDriveEmbedUrl(driveLink);
 
-  const stripHtml = (html: string) => {
-    const tmp = document.createElement('div');
-    tmp.innerHTML = html;
-    return tmp.textContent || tmp.innerText || '';
-  };
-
   return (
     <div className="bg-surface min-h-screen">
       {isDraft && <DraftBanner adminPath="/admin/reflections" />}
       <SEO
         title={title}
-        description={stripHtml(safeContent).slice(0, 160) + '...'}
+        description={htmlToText(safeContent).slice(0, 160) + '...'}
         image={reflection.thumbnailFull || reflection.thumbnail}
         jsonLd={buildArticleJsonLd({
           headline: title,
-          description: stripHtml(safeContent).slice(0, 160),
+          description: htmlToText(safeContent).slice(0, 160),
           date: reflection.date,
           author: reflection.author,
           image: reflection.thumbnailFull || reflection.thumbnail,
@@ -141,7 +138,10 @@ export default function ReflectionDetail() {
 
           <div className="measure-prose mx-auto flex flex-col items-center gap-3">
             <p className="eyebrow justify-center">
-              {reflection.date || t('reflections.recently')}
+              {/* "6 tháng 12, 2026", not the stored "2026-12-06". */}
+              {reflection.date && /^\d{4}-\d{2}-\d{2}$/.test(reflection.date)
+                ? <time dateTime={reflection.date} className="nums-lining">{parseEventDate(reflection.date).toLocaleDateString(language === 'vi' ? 'vi-VN' : 'en-AU', { day: 'numeric', month: 'long', year: 'numeric' })}</time>
+                : reflection.date || t('reflections.recently')}
             </p>
             <h1 className="text-2xl md:text-3xl font-serif font-bold leading-snug">
               {title}
@@ -151,12 +151,12 @@ export default function ReflectionDetail() {
             {(facebookLink || driveLink) && (
               <div className="flex flex-wrap gap-3 justify-center mt-1">
                 {facebookLink && (
-                  <a href={facebookLink} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-white bg-[#1877F2] hover:opacity-90 rounded-xl px-3 py-1.5 text-sm font-semibold transition-opacity">
+                  <a href={facebookLink} target="_blank" rel="noopener noreferrer" className="btn btn-outline btn-sm">
                     Facebook
                   </a>
                 )}
                 {driveLink && (
-                  <a href={driveLink} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-white bg-[#1FA463] hover:opacity-90 rounded-xl px-3 py-1.5 text-sm font-semibold transition-opacity">
+                  <a href={driveLink} target="_blank" rel="noopener noreferrer" className="btn btn-outline btn-sm">
                     Drive
                   </a>
                 )}
@@ -195,7 +195,9 @@ export default function ReflectionDetail() {
 
           <div className="measure-prose mx-auto">
             <div
-              className="prose prose-headings:font-sans prose-headings:text-slate-900 prose-p:text-slate-700 prose-p:leading-relaxed"
+              // Posts are often top-level <div>s, one per paragraph: space them
+              // like paragraphs, or the whole reflection reads as one block.
+              className="prose prose-headings:font-sans prose-headings:text-slate-900 prose-p:text-slate-700 prose-p:leading-relaxed text-slate-800 [&>div]:mb-4 [&>div:last-child]:mb-0"
               dangerouslySetInnerHTML={{
                 __html: safeContent
               }}
@@ -244,44 +246,49 @@ export default function ReflectionDetail() {
               </div>
             )}
 
-            {/* Footer row — two icon roundels (print, share) beside the
-                prev/next post links, above a hairline, per the prototype. */}
+            {/* Footer row — print and share as labelled buttons (a bare
+                36px icon is hard to tap and to recognise), beside the
+                prev/next post links, above a hairline. */}
             <div className="flex items-center gap-3 flex-wrap mt-10 pt-6 border-t border-slate-200">
               <button
+                type="button"
                 onClick={() => window.print()}
-                aria-label={t('reflections.print')}
-                title={t('reflections.print')}
-                className="w-9 h-9 rounded-full bg-surface border border-slate-200 flex items-center justify-center text-slate-600 hover:text-brand-600 hover:border-brand-200 transition-colors"
+                className="btn btn-outline btn-sm"
               >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg aria-hidden="true" className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0110.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0l.229 2.523a1.125 1.125 0 01-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0021 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 00-1.913-.247M6.34 18H5.25A2.25 2.25 0 013 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 011.913-.247m10.5 0a48.536 48.536 0 00-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5zm-3 0h.008v.008H15V10.5z" />
                 </svg>
+                {t('reflections.print')}
               </button>
               <button
                 onClick={() => {
                   if (navigator.share) {
                     void navigator.share({ title, url: window.location.href });
                   } else {
-                    void navigator.clipboard.writeText(window.location.href);
+                    // Say so: copying silently looks like the button did nothing.
+                    navigator.clipboard.writeText(window.location.href).then(
+                      () => toast.success(t('reflections.link_copied')),
+                      () => toast.error(t('give.copy_failed')),
+                    );
                   }
                 }}
-                aria-label={t('reflections.share')}
-                title={t('reflections.share')}
-                className="w-9 h-9 rounded-full bg-surface border border-slate-200 flex items-center justify-center text-slate-600 hover:text-brand-600 hover:border-brand-200 transition-colors"
+                type="button"
+                className="btn btn-outline btn-sm"
               >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg aria-hidden="true" className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M7.217 10.907a2.25 2.25 0 100 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186l9.566-5.314m-9.566 7.5l9.566 5.314m0 0a2.25 2.25 0 103.935 2.186 2.25 2.25 0 00-3.935-2.186zm0-12.814a2.25 2.25 0 103.933-2.185 2.25 2.25 0 00-3.933 2.185z" />
                 </svg>
+                {t('reflections.share')}
               </button>
 
-              <div className="ml-auto flex gap-5 text-sm font-semibold">
+              <div className="ml-auto flex gap-5 font-semibold">
                 {prevId ? (
-                  <Link to={`/reflections/${prevId}`} className="text-slate-700 hover:text-brand-600 transition-colors">
+                  <Link to={`/reflections/${prevId}`} className="inline-flex items-center min-h-11 text-slate-700 hover:text-brand-600 transition-colors">
                     {t('reflections.prev_post')}
                   </Link>
                 ) : <span />}
                 {nextId && (
-                  <Link to={`/reflections/${nextId}`} className="text-slate-700 hover:text-brand-600 transition-colors">
+                  <Link to={`/reflections/${nextId}`} className="inline-flex items-center min-h-11 text-slate-700 hover:text-brand-600 transition-colors">
                     {t('reflections.next_post')}
                   </Link>
                 )}
@@ -289,7 +296,7 @@ export default function ReflectionDetail() {
             </div>
 
             <div className="text-center mt-8">
-              <button onClick={() => navigate("/reflections")} className="text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors">
+              <button type="button" onClick={() => navigate("/reflections")} className="inline-flex items-center gap-2 min-h-11 px-1 font-semibold text-brand-600 hover:underline underline-offset-4">
                 <span aria-hidden="true">←</span> {t('reflections.back_to_list')}
               </button>
             </div>

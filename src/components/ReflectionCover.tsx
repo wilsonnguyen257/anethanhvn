@@ -1,5 +1,6 @@
 import { useLanguage } from '../contexts/LanguageContext';
 import { describeLiturgicalSunday, SEASON_NAME } from '../lib/liturgical';
+import { htmlToText } from '../lib/format';
 
 // The cover a gospel reflection gets when its author didn't upload a
 // picture: a missal-page card set from the post itself. The Gospel
@@ -18,11 +19,6 @@ const ALIASES: Record<string, keyof typeof GOSPELS> = { Mt: 'Mt', Mc: 'Mc', Mk: 
 // joined by - – . or , (e.g. "20,1-16a", "21,28-32", "4,5-15.19b-26").
 const GOSPEL_REF = /\b(Mt|Mc|Mk|Lc|Lk|Ga|Jn)\s?(\d+)\s?[,:]\s?(\d+[a-e]?(?:\s?[-–.,]\s?\d+[a-e]?)*)/;
 
-const stripHtml = (html: string) => {
-  const tmp = document.createElement('div');
-  tmp.innerHTML = html;
-  return tmp.textContent || '';
-};
 
 // A reflection is written for a Sunday; its date may be the day it was
 // posted, so snap to the nearest Sunday (Thu–Sat forward, Mon–Wed back).
@@ -43,7 +39,7 @@ interface Props {
 export default function ReflectionCover({ content, date, size = 'card', className = '' }: Props) {
   const { language } = useLanguage();
 
-  const match = stripHtml(content).slice(0, 600).match(GOSPEL_REF);
+  const match = htmlToText(content).slice(0, 600).match(GOSPEL_REF);
   const gospel = match ? GOSPELS[ALIASES[match[1]]] : null;
   const reference = match && gospel
     ? language === 'en'

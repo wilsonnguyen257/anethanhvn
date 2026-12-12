@@ -123,12 +123,12 @@ export default function Ministries() {
                 <h3 className="text-lg font-semibold text-slate-900 mb-2">
                   {t(`ministries.${ministry.key}`)}
                 </h3>
-                <p className="text-sm text-slate-600 leading-relaxed mb-5">
+                <p className="text-slate-700 leading-relaxed mb-5">
                   {t(`ministries.${ministry.key}_desc`)}
                 </p>
                 <ul className="space-y-2 pt-4 border-t border-slate-200">
                   {[1, 2, 3].map((num) => (
-                    <li key={num} className="flex items-start gap-2.5 text-sm text-slate-600">
+                    <li key={num} className="flex items-start gap-2.5 text-slate-700">
                       <span className="text-brand-500 mt-0.5">·</span>
                       {t(`ministries.${ministry.key}_activity_${num}`)}
                     </li>
@@ -145,24 +145,19 @@ export default function Ministries() {
             ))}
           </div>
 
-          <div className="text-center mt-10">
-            <Link to="/contact?topic=join" className="btn btn-primary">
-              {t('ministries.get_involved')}
-            </Link>
-          </div>
         </div>
       </section>
 
       {/* Safeguarding Policy */}
       <section className="py-12 bg-slate-100 border-t border-slate-200">
         <div className="container-xl">
-          <div className="card flex flex-col md:flex-row items-center gap-8">
-            <div className="flex-1">
+          <div className="card max-w-3xl mx-auto">
+            <div>
               <p className="eyebrow mb-4">{t('ministries.safeguarding_title')}</p>
               <h2 className="text-2xl font-serif font-bold text-slate-900 mb-4">
                 {t('ministries.safeguarding_heading')}
               </h2>
-              <p className="text-slate-600 mb-6 leading-relaxed">
+              <p className="text-slate-700 mb-6 leading-relaxed">
                 {t('ministries.safeguarding_desc')}
               </p>
               <a
@@ -172,18 +167,6 @@ export default function Ministries() {
                 className="btn btn-primary"
               >
                 {t('ministries.download_policy')}
-              </a>
-            </div>
-            <div className="w-full md:w-1/3 flex justify-center">
-              <a
-                href="/documents/Safeguarding-and-Wellbeing-of-Children-and-Young-People-SWCYP-Policy-v2.0.pdf"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="relative w-40 h-52 bg-surface rounded-xl border border-slate-200 flex items-center justify-center group cursor-pointer"
-              >
-                <svg className="w-16 h-16 text-slate-300 group-hover:text-brand-500 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                </svg>
               </a>
             </div>
           </div>
@@ -197,11 +180,11 @@ export default function Ministries() {
           <p className="text-slate-400 max-w-xl mx-auto mb-8 leading-relaxed">
             {t('ministries.get_involved_desc')}
           </p>
-          <div className="flex flex-wrap justify-center gap-3">
-            <a href="tel:0422-400-116" className="btn bg-surface text-slate-900 hover:bg-slate-100">
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+            <a href="tel:0422-400-116" className="btn w-full max-w-xs sm:w-auto bg-surface text-slate-900 hover:bg-slate-100">
               {t('ministries.call_us')}
             </a>
-            <Link to="/contact?topic=join" className="btn border border-white/20 text-surface hover:bg-white/10">
+            <Link to="/contact?topic=join" className="btn w-full max-w-xs sm:w-auto border border-white/20 text-surface hover:bg-white/10">
               {t('ministries.message_us')}
             </Link>
           </div>

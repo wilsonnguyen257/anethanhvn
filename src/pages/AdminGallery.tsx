@@ -145,7 +145,8 @@ export default function AdminGallery() {
         id: uid,
         url,
         thumbnailUrl,
-        name: display.name || 'image',
+        // The file's name without its extension ("Lễ Phục Sinh.jpg" → "Lễ Phục Sinh").
+        name: file.name.replace(/\.[a-z0-9]{2,5}$/i, '') || 'image',
         created: Date.now(),
         path,
         thumbnailPath,

@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useLanguage } from '../contexts/LanguageContext';
 import SEO from '../components/SEO';
 import CopyButton from '../components/CopyButton';
@@ -10,6 +11,13 @@ import { BANK_DETAILS } from '../lib/constants';
 // real person. Online giving can be added once a processor is provisioned.
 export default function Give() {
   const { t } = useLanguage();
+  const accountRows = [
+    { label: t('give.account_name'), value: BANK_DETAILS.ACCOUNT_NAME, nums: false },
+    { label: t('give.bsb'), value: BANK_DETAILS.BSB, nums: true },
+    { label: t('give.account_number'), value: BANK_DETAILS.ACCOUNT_NUMBER, nums: true },
+  ].filter((row) => row.value.trim());
+  const hasBankDetails = accountRows.length > 0;
+  const bankRows = [...accountRows, { label: t('give.reference_label'), value: t('give.reference_text'), nums: false }];
 
   return (
     <div className="bg-surface">
@@ -27,38 +35,36 @@ export default function Give() {
 
       <section className="py-12">
         <div className="container-xl max-w-4xl mx-auto grid gap-6 md:grid-cols-2 items-start">
-          {/* Cash — the primary, most-used option today */}
+          {/* Cash — the primary, most-used option today. Each card has one
+              heading (no eyebrow repeating it) in the same style. */}
           <div className="card flex flex-col gap-4 md:col-span-2">
-            <p className="eyebrow">{t('give.cash_donation')}</p>
-            <h2 className="text-xl font-serif font-bold text-slate-900">{t('give.cash_donation_title')}</h2>
-            <p className="text-slate-600">{t('give.cash_description')}</p>
+            <h2 className="text-xl font-semibold text-slate-900">{t('give.cash_donation_title')}</h2>
+            <p className="text-slate-700">{t('give.cash_description')}</p>
             <ul className="space-y-2.5">
               {[t('give.sunday_mass'), t('give.special_occasions'), t('give.meet_committee')].map((line) => (
-                <li key={line} className="flex items-start gap-2.5 text-sm text-slate-700">
-                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="mt-0.5 h-4 w-4 shrink-0 text-brand-600"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+                <li key={line} className="flex items-start gap-2.5 text-slate-700">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="mt-1 h-4 w-4 shrink-0 text-brand-600"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
                   {line}
                 </li>
               ))}
             </ul>
           </div>
 
-          {/* Bank transfer */}
+          {/* Bank transfer. Rows show only the details that are filled in
+              (BANK_DETAILS); until then the card says who to ask, rather
+              than showing rows of dashes that look broken. */}
           <div className="card flex flex-col gap-3">
-            <p className="eyebrow">{t('give.bank_transfer')}</p>
-            <h3 className="text-lg font-semibold text-slate-900">{t('give.bank_transfer_title')}</h3>
-            <p className="text-sm text-slate-600">{t('give.bank_transfer_desc')}</p>
-            <dl className="text-sm divide-y divide-slate-200 border-t border-b border-slate-200 mt-1">
-              {[
-                { label: t('give.account_name'), value: BANK_DETAILS.ACCOUNT_NAME, nums: false },
-                { label: t('give.bsb'), value: BANK_DETAILS.BSB, nums: true },
-                { label: t('give.account_number'), value: BANK_DETAILS.ACCOUNT_NUMBER, nums: true },
-                { label: t('give.reference_label'), value: t('give.reference_text'), nums: false },
-              ].map((row) => (
-                <div key={row.label} className="flex items-center justify-between gap-3 py-2">
+            <h2 className="text-xl font-semibold text-slate-900">{t('give.bank_transfer_title')}</h2>
+            <p className="text-slate-700">{hasBankDetails ? t('give.bank_transfer_desc') : t('give.bank_ask')}</p>
+            <dl className="divide-y divide-slate-200 border-t border-b border-slate-200 mt-1">
+              {bankRows.map((row) => (
+                <div key={row.label} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-x-3 gap-y-1 py-2.5">
                   <dt className="shrink-0 whitespace-nowrap text-slate-600">{row.label}</dt>
-                  <dd className="flex items-center gap-3 text-right">
-                    <span className={`font-semibold text-slate-900 ${row.nums ? 'nums-lining' : ''}`}>{row.value || '—'}</span>
-                    {row.value && <CopyButton value={row.value} label={row.label} />}
+                  {/* The value never breaks (it's copied as one piece); if it and
+                      the button don't fit side by side, the button drops below. */}
+                  <dd className="flex flex-wrap items-center justify-between sm:justify-end gap-x-3 gap-y-2 sm:text-right">
+                    <span className={`font-semibold text-slate-900 whitespace-nowrap ${row.nums ? 'nums-lining' : ''}`}>{row.value}</span>
+                    <CopyButton value={row.value} label={row.label} />
                   </dd>
                 </div>
               ))}
@@ -66,17 +72,17 @@ export default function Give() {
             <p className="text-sm text-slate-600">{t('give.reference_note')}</p>
           </div>
 
-          {/* Contact */}
+          {/* Questions: a call, or a message through the contact form. */}
           <div className="card flex flex-col gap-3">
-            <p className="eyebrow">{t('give.contact_title')}</p>
-            <p className="text-sm text-slate-600">{t('give.contact_description')}</p>
+            <h2 className="text-xl font-semibold text-slate-900">{t('give.contact_title')}</h2>
+            <p className="text-slate-700">{t('give.contact_description')}</p>
             <div className="flex flex-wrap gap-3 mt-1">
-              <a href="tel:0422-400-116" className="btn-give rounded-xl px-4 py-2.5 text-sm font-semibold">
+              <a href="tel:0422-400-116" className="btn btn-give nums-lining">
                 0422-400-116
               </a>
-              <a href="mailto:anethanhvn@gmail.com" className="btn btn-outline">
-                Email
-              </a>
+              <Link to="/contact?topic=other" className="btn btn-outline">
+                {t('about.message')}
+              </Link>
             </div>
           </div>
         </div>

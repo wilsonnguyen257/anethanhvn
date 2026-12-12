@@ -60,11 +60,11 @@ export default function Footer() {
               {t('footer.quick_links')}
             </h3>
             <ul className="space-y-1">
-              <li><Link to="/about" className="inline-block py-1.5 text-slate-700 hover:text-brand-600 hover:underline underline-offset-4 transition-colors">{t('footer.about')}</Link></li>
-              <li><Link to="/events" className="inline-block py-1.5 text-slate-700 hover:text-brand-600 hover:underline underline-offset-4 transition-colors">{t('nav.events')}</Link></li>
-              <li><Link to="/ministries" className="inline-block py-1.5 text-slate-700 hover:text-brand-600 hover:underline underline-offset-4 transition-colors">{t('nav.ministries')}</Link></li>
-              <li><Link to="/reflections" className="inline-block py-1.5 text-slate-700 hover:text-brand-600 hover:underline underline-offset-4 transition-colors">{t('nav.reflections')}</Link></li>
-              <li><Link to="/gallery" className="inline-block py-1.5 text-slate-700 hover:text-brand-600 hover:underline underline-offset-4 transition-colors">{t('nav.gallery')}</Link></li>
+              <li><Link to="/about" className="inline-flex items-center min-h-11 text-slate-700 hover:text-brand-600 hover:underline underline-offset-4 transition-colors">{t('footer.about')}</Link></li>
+              <li><Link to="/events" className="inline-flex items-center min-h-11 text-slate-700 hover:text-brand-600 hover:underline underline-offset-4 transition-colors">{t('nav.events')}</Link></li>
+              <li><Link to="/ministries" className="inline-flex items-center min-h-11 text-slate-700 hover:text-brand-600 hover:underline underline-offset-4 transition-colors">{t('nav.ministries')}</Link></li>
+              <li><Link to="/reflections" className="inline-flex items-center min-h-11 text-slate-700 hover:text-brand-600 hover:underline underline-offset-4 transition-colors">{t('nav.reflections')}</Link></li>
+              <li><Link to="/gallery" className="inline-flex items-center min-h-11 text-slate-700 hover:text-brand-600 hover:underline underline-offset-4 transition-colors">{t('nav.gallery')}</Link></li>
             </ul>
           </div>
 
@@ -75,17 +75,17 @@ export default function Footer() {
             </h3>
             <ul className="space-y-1">
               <li className="leading-relaxed">
-                <a href={CHURCH_INFO.MAPS_LINK} target="_blank" rel="noopener noreferrer" className="inline-block py-1.5 text-slate-700 hover:text-brand-600 hover:underline underline-offset-4 transition-colors">
+                <a href={CHURCH_INFO.MAPS_LINK} target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-11 text-slate-700 hover:text-brand-600 hover:underline underline-offset-4 transition-colors">
                   {CHURCH_INFO.ADDRESS}
                 </a>
               </li>
               <li>
-                <a href={`tel:${CHURCH_INFO.PHONE}`} className="inline-block py-1.5 text-slate-700 hover:text-brand-600 hover:underline underline-offset-4 transition-colors">
+                <a href={`tel:${CHURCH_INFO.PHONE}`} className="inline-flex items-center min-h-11 text-slate-700 hover:text-brand-600 hover:underline underline-offset-4 transition-colors">
                   {CHURCH_INFO.PHONE_DISPLAY}
                 </a>
               </li>
               <li>
-                <a href={`mailto:${CHURCH_INFO.EMAIL}`} className="inline-block py-1.5 text-slate-700 hover:text-brand-600 hover:underline underline-offset-4 transition-colors break-all">
+                <a href={`mailto:${CHURCH_INFO.EMAIL}`} className="inline-flex items-center min-h-11 text-slate-700 hover:text-brand-600 hover:underline underline-offset-4 transition-colors break-all">
                   {CHURCH_INFO.EMAIL}
                 </a>
               </li>
@@ -117,10 +117,10 @@ export default function Footer() {
               © {new Date().getFullYear()} {t('footer.copyright')}
             </p>
             <div className="flex gap-6">
-              <Link to="/contact" className="inline-block py-1.5 text-slate-700 hover:text-brand-600 hover:underline underline-offset-4 transition-colors">
+              <Link to="/contact" className="inline-flex items-center min-h-11 text-slate-700 hover:text-brand-600 hover:underline underline-offset-4 transition-colors">
                 {t('footer.contact')}
               </Link>
-              <Link to="/give" className="inline-block py-1.5 text-slate-700 hover:text-brand-600 hover:underline underline-offset-4 transition-colors">
+              <Link to="/give" className="inline-flex items-center min-h-11 text-slate-700 hover:text-brand-600 hover:underline underline-offset-4 transition-colors">
                 {t('nav.give')}
               </Link>
             </div>
