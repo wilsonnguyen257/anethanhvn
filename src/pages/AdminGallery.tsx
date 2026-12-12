@@ -168,7 +168,7 @@ export default function AdminGallery() {
 
   const startEdit = (img: GalleryItem) => {
     setEditingId(img.id);
-    setEditName(img.name);
+    setEditName(img.name || '');
     setEditDate(new Date(img.created).toISOString().split('T')[0]);
     setEditCategory(img.category || '');
   };
@@ -242,8 +242,8 @@ export default function AdminGallery() {
   };
 
   // Filter and Pagination
-  const filteredImages = images.filter(img => 
-    img.name.toLowerCase().includes(searchTerm.toLowerCase())
+  const filteredImages = images.filter(img =>
+    (img.name || '').toLowerCase().includes(searchTerm.toLowerCase())
   );
   
   const totalPages = Math.ceil(filteredImages.length / itemsPerPage);
@@ -386,7 +386,7 @@ export default function AdminGallery() {
               <li key={img.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white flex flex-col">
                 <img
                   src={img.thumbnailUrl || img.url}
-                  alt={img.name}
+                  alt={img.name || t('gallery.photo')}
                   className="w-full aspect-[4/3] object-cover bg-slate-100"
                   loading="lazy"
                 />
@@ -438,7 +438,12 @@ export default function AdminGallery() {
                   ) : (
                     <>
                       <div className="min-w-0">
-                        <p className="text-base font-semibold text-slate-900 truncate" title={img.name}>{img.name}</p>
+                        {img.name ? (
+                          <p className="text-base font-semibold text-slate-900 truncate" title={img.name}>{img.name}</p>
+                        ) : (
+                          // Photos from the old gallery list were saved without a name.
+                          <p className="text-[15px] italic text-slate-700">{t('admin.gallery.untitled')}</p>
+                        )}
                         <p className="text-[15px] text-slate-700">{fmtDate(img.created)}</p>
                         {img.category && (
                           <span className="mt-1.5 inline-flex rounded-full bg-slate-200 px-2.5 py-0.5 text-[13px] font-semibold text-slate-800">

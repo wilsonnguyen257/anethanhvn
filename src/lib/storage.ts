@@ -8,12 +8,64 @@
 export type JsonName = 'events' | 'reflections' | 'gallery' | 'gallery-images' | 'gallery-albums' | 'roster';
 
 import { IS_FIREBASE_CONFIGURED, db } from './firebase';
-import { doc, getDoc, setDoc, serverTimestamp, collection, getDocs, writeBatch, onSnapshot, type DocumentSnapshot, type DocumentData } from 'firebase/firestore';
+import { doc, getDoc, setDoc, serverTimestamp, collection, getDocs, writeBatch, onSnapshot, deleteField, type DocumentSnapshot, type DocumentData } from 'firebase/firestore';
 
 // Lightweight cross-tab/channel notification so UIs refresh immediately
 const VERSION_KEY = (name: JsonName) => `site-data:version:${name}` as const;
 const CHANNEL_NAME = 'site-data';
 const LOCAL_KEY = (name: JsonName) => `site-data:${name}` as const;
+
+const hasId = (item: unknown): item is { id: string } =>
+  typeof (item as { id?: unknown } | null)?.id === 'string' && (item as { id: string }).id !== '';
+
+/**
+ * A list saved before items moved to the `items` sub-collection lives in the
+ * parent doc's `value`. saveItem/deleteItem merge into that doc, so a dataset
+ * can hold both: the old list in `value` and newer items in the
+ * sub-collection. Every reader must see the same union of the two, or the
+ * public page and the admin page show different lists (this happened to the
+ * gallery). An item in the sub-collection wins over an old copy with its id.
+ */
+function mergeLegacy<T>(items: unknown[], legacy: unknown): T {
+  if (!Array.isArray(legacy) || legacy.length === 0) return items as unknown as T;
+  const ids = new Set(items.filter(hasId).map((i) => i.id));
+  return [...items, ...legacy.filter((i) => !hasId(i) || !ids.has(i.id))] as unknown as T;
+}
+
+/**
+ * Moves an old `value` list into the sub-collection, so that edits and
+ * deletes made one item at a time apply to every item. Items without an id
+ * cannot become sub-collection docs, so they stay in `value` (and are still
+ * read through mergeLegacy). Runs before saveItem/deleteItem; a no-op once done.
+ */
+async function migrateLegacyList(name: JsonName): Promise<void> {
+  if (!db) return;
+  const parentRef = doc(db, 'site-data', name);
+  const parent = await getDoc(parentRef);
+  const legacy = (parent.data() as { value?: unknown } | undefined)?.value;
+  if (!Array.isArray(legacy)) return;
+
+  const colRef = collection(db, 'site-data', name, 'items');
+  const existing = new Set((await getDocs(colRef)).docs.map((d) => d.id));
+  const toMove = legacy.filter((i): i is { id: string } => hasId(i) && !i.id.includes('/') && !existing.has(i.id));
+  const toKeep = legacy.filter((i) => !hasId(i) || i.id.includes('/'));
+  if (toMove.length === 0 && toKeep.length === legacy.length) return;
+
+  // Firestore batches hold at most 500 writes; the parent update goes in the last one.
+  const CHUNK = 400;
+  for (let start = 0; start < toMove.length || start === 0; start += CHUNK) {
+    const batch = writeBatch(db);
+    for (const item of toMove.slice(start, start + CHUNK)) batch.set(doc(colRef, item.id), item);
+    if (start + CHUNK >= toMove.length) {
+      batch.set(parentRef, {
+        value: toKeep.length > 0 ? toKeep : deleteField(),
+        type: 'collection',
+        updatedAt: serverTimestamp(),
+      }, { merge: true });
+    }
+    await batch.commit();
+  }
+}
 
 /**
  * Fetch JSON data from storage
@@ -30,23 +82,15 @@ export async function getJson<T = unknown>(name: JsonName): Promise<T> {
   // Prefer Firebase Firestore if configured
   if (IS_FIREBASE_CONFIGURED && db) {
     try {
-      // Try sub-collection first (preferred for large lists like events)
+      // Items live in the sub-collection; an older list may still sit in the
+      // parent doc's `value`. Read both and merge (see mergeLegacy).
       const colRef = collection(db, 'site-data', name, 'items');
-      const snap = await getDocs(colRef);
-      
-      if (!snap.empty) {
-        // If we have sub-collection items, use them
-        const items = snap.docs.map(d => d.data() as T);
-        // Sort if needed (optional, assuming client-side sort)
-        return items as unknown as T;
-      }
-      
-      // Fallback to single doc (legacy or small data)
       const ref = doc(db, 'site-data', name);
-      const docSnap = await getDoc(ref);
-      if (!docSnap.exists()) return ([] as unknown) as T;
-      const data = docSnap.data() as { value?: T } | undefined;
-      return (data?.value ?? ([] as unknown)) as T;
+      const [snap, docSnap] = await Promise.all([getDocs(colRef), getDoc(ref)]);
+      const legacy = (docSnap.data() as { value?: unknown } | undefined)?.value;
+
+      if (!snap.empty) return mergeLegacy<T>(snap.docs.map((d) => d.data()), legacy);
+      return (legacy ?? ([] as unknown)) as T;
     } catch {
       // fall through to API/local
     }
@@ -168,6 +212,7 @@ export async function saveJson(name: JsonName, data: unknown): Promise<void> {
 export async function saveItem<T extends { id: string }>(name: JsonName, item: T): Promise<void> {
   if (IS_FIREBASE_CONFIGURED && db) {
     try {
+      await migrateLegacyList(name);
       const colRef = collection(db, 'site-data', name, 'items');
       const docRef = doc(colRef, item.id);
       await setDoc(docRef, item);
@@ -205,6 +250,7 @@ export async function saveItem<T extends { id: string }>(name: JsonName, item: T
 export async function deleteItem(name: JsonName, id: string): Promise<void> {
   if (IS_FIREBASE_CONFIGURED && db) {
     try {
+      await migrateLegacyList(name);
       const colRef = collection(db, 'site-data', name, 'items');
       const docRef = doc(colRef, id);
       await import('firebase/firestore').then(m => m.deleteDoc(docRef));
@@ -294,26 +340,37 @@ export function subscribeJson<T = unknown>(
   let unsubscribeFirestoreDoc: (() => void) | null = null;
   let unsubscribeFirestoreCollection: (() => void) | null = null;
   if (IS_FIREBASE_CONFIGURED && db) {
-    let storageMode: 'unknown' | 'collection' | 'document' = 'unknown';
+    // Latest state of both listeners. A dataset can hold items in the
+    // sub-collection and an older list in the parent doc's `value` at once;
+    // emit the same merge getJson returns (see mergeLegacy), never one half.
+    let colItems: unknown[] = [];
+    let legacy: unknown = undefined;
+    let isCollection = false;
+    let colLoaded = false;
+    let docLoaded = false;
+
+    const emit = () => {
+      // Wait for both first snapshots, so the page doesn't flash half a list.
+      if (!active || !colLoaded || !docLoaded) return;
+      if (colItems.length > 0) {
+        seq++;
+        callback(mergeLegacy<T>(colItems, legacy));
+      } else if (legacy !== undefined) {
+        seq++;
+        callback(legacy as T);
+      } else if (isCollection) {
+        // Only emit an empty list when we know this dataset uses collection storage.
+        seq++;
+        callback([] as unknown as T);
+      }
+    };
 
     try {
       const colRef = collection(db, 'site-data', name, 'items');
       unsubscribeFirestoreCollection = onSnapshot(colRef, (snap) => {
-        if (!active) return;
-
-        const items = snap.docs.map((d) => d.data()) as unknown as T;
-        if (!snap.empty) {
-          storageMode = 'collection';
-          seq++;
-          callback(items);
-          return;
-        }
-
-        // Only emit an empty list when we already know this dataset uses collection storage.
-        if (storageMode === 'collection') {
-          seq++;
-          callback(items);
-        }
+        colItems = snap.docs.map((d) => d.data());
+        colLoaded = true;
+        emit();
       }, (err) => {
         console.error('Firestore collection subscribe error:', err);
         onError?.(err);
@@ -321,20 +378,12 @@ export function subscribeJson<T = unknown>(
 
       const ref = doc(db, 'site-data', name);
       unsubscribeFirestoreDoc = onSnapshot(ref, (snap: DocumentSnapshot<DocumentData>) => {
-        if (!active) return;
-
-        const data = snap.data() as { value?: T; type?: string } | undefined;
-        if (data?.value !== undefined) {
-          storageMode = 'document';
-          seq++;
-          callback(data.value);
-          return;
-        }
-
+        const data = snap.data() as { value?: unknown; type?: string } | undefined;
+        legacy = data?.value;
         // Collection mode stores items in a sub-collection and only metadata on the parent doc.
-        if (data?.type === 'collection') {
-          storageMode = 'collection';
-        }
+        isCollection = data?.type === 'collection';
+        docLoaded = true;
+        emit();
       }, (err) => {
         console.error('Firestore document subscribe error:', err);
         onError?.(err);
