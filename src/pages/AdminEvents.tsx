@@ -16,6 +16,7 @@ import ImageCropModal from '../components/admin/ImageCropModal';
 import { PageHeader, Segmented, SearchField, EmptyState, Pagination, Spinner, FormActions, FieldLabel, fieldClass } from '../components/admin/AdminUI';
 import Icon from '../components/Icon';
 import { parseEventDate, hasEventPassed } from '../lib/timezone';
+import { formatEventTime, shortLocation } from '../lib/format';
 
 const blankForm = () => ({
   nameVi: '',
@@ -33,7 +34,7 @@ const blankForm = () => ({
 });
 
 export default function AdminEvents() {
-  const { language } = useLanguage();
+  const { t, language } = useLanguage();
   const [events, setEvents] = useState<Event[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -842,8 +843,8 @@ export default function AdminEvents() {
                   {thumb(e, 'w-16 h-16')}
                   <div className="min-w-0 flex-1">
                     <p className="text-lg font-semibold text-slate-900 leading-snug">{eventName(e)}</p>
-                    <p className="mt-1 text-[15px] text-slate-800">{formatDate(e.date)} · {e.time}</p>
-                    {e.location && <p className="text-[15px] text-slate-700">{e.location}</p>}
+                    <p className="mt-1 text-[15px] text-slate-800">{formatDate(e.date)} · <span className="whitespace-nowrap">{formatEventTime(e.time, language)}</span></p>
+                    {e.location && <p className="text-[15px] text-slate-700">{shortLocation(e.location, t('home.venue'))}</p>}
                     <div className="mt-2">{statusChip(e)}</div>
                   </div>
                 </div>
@@ -887,9 +888,9 @@ export default function AdminEvents() {
                     </td>
                     <td className="px-5 py-4 text-base text-slate-800 whitespace-nowrap">
                       {formatDate(e.date)}
-                      <span className="block text-[15px] text-slate-700">{e.time}</span>
+                      <span className="block text-[15px] text-slate-700 whitespace-nowrap">{formatEventTime(e.time, language)}</span>
                     </td>
-                    <td className="px-5 py-4 text-base text-slate-800">{e.location}</td>
+                    <td className="px-5 py-4 text-base text-slate-800">{shortLocation(e.location, t('home.venue'))}</td>
                     <td className="px-5 py-4">
                       <div className="flex justify-end gap-2 whitespace-nowrap">{rowActions(e)}</div>
                     </td>

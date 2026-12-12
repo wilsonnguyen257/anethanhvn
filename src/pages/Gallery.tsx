@@ -3,6 +3,7 @@ import SEO from '../components/SEO';
 import { useDialog } from '../hooks/useDialog';
 import { useLanguage } from '../contexts/LanguageContext';
 import { subscribeJson } from '../lib/storage';
+import { photoName } from '../lib/format';
 import { GallerySkeleton } from '../components/Skeleton';
 
 type GalleryCategory = 'mass' | 'events' | 'youth';
@@ -81,8 +82,8 @@ export default function Gallery() {
   // Photos from the old gallery list were saved without a name.
   const fmtDate = (ms: number) => new Date(ms).toLocaleDateString(language === 'vi' ? 'vi-VN' : 'en-US');
   // Names default to the uploaded file's name; visitors don't need ".jpg".
-  const photoName = (img: GalleryItem) => (img.name || '').replace(/\.(jpe?g|png|webp|gif|heic|heif)$/i, '');
-  const photoLabel = (img: GalleryItem) => photoName(img) || `${t('gallery.photo')} ${fmtDate(img.created)}`;
+  const nameOf = (img: GalleryItem) => photoName(img.name);
+  const photoLabel = (img: GalleryItem) => nameOf(img) || `${t('gallery.photo')} ${fmtDate(img.created)}`;
 
   return (
     <div className="bg-surface">
@@ -188,13 +189,13 @@ export default function Gallery() {
                         <div className="px-4 py-3 border-t border-slate-200 text-center">
                           {/* The caption names the tile for screen readers too,
                               so what's heard matches what's shown. */}
-                          {photoName(img) && (
-                            <p className="text-sm font-semibold text-slate-800 line-clamp-1 mb-0.5" title={photoName(img)}>
-                              {photoName(img)}
+                          {nameOf(img) && (
+                            <p className="text-sm font-semibold text-slate-800 line-clamp-1 mb-0.5" title={nameOf(img)}>
+                              {nameOf(img)}
                             </p>
                           )}
                           <p className="nums-lining text-sm text-slate-600">
-                            {!photoName(img) && <span className="sr-only">{t('gallery.photo')} </span>}
+                            {!nameOf(img) && <span className="sr-only">{t('gallery.photo')} </span>}
                             {fmtDate(img.created)}
                           </p>
                         </div>

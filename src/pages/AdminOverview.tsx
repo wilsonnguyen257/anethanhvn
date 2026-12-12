@@ -4,6 +4,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { subscribeJson } from '../lib/storage';
 import { subscribeMessages, type ContactMessage } from '../lib/messages';
 import { hasEventPassed, parseEventDate } from '../lib/timezone';
+import { formatEventTime } from '../lib/format';
 import type { Event } from '../types/content';
 import type { RosterMember } from './AdminMinistries';
 import Icon from '../components/Icon';
@@ -17,10 +18,15 @@ export default function AdminOverview() {
   const [messages, setMessages] = useState<ContactMessage[]>([]);
   const [reflectionCount, setReflectionCount] = useState(0);
   const [teamCount, setTeamCount] = useState(0);
+  // A failed read must not look like "nothing waiting".
+  const [messagesError, setMessagesError] = useState(false);
 
   useEffect(() => {
     const unsubEvents = subscribeJson<Event[]>('events', (data) => setEvents(data || []), () => setEvents([]));
-    const unsubMessages = subscribeMessages(setMessages, () => setMessages([]));
+    const unsubMessages = subscribeMessages(
+      (list) => { setMessages(list); setMessagesError(false); },
+      () => { setMessages([]); setMessagesError(true); },
+    );
     const unsubReflections = subscribeJson<ReflectionSummary[]>(
       'reflections',
       (data) => setReflectionCount((data || []).filter((r) => (r.status || 'published') === 'published').length),
@@ -40,7 +46,7 @@ export default function AdminOverview() {
   const stats = [
     { label: t('admin.upcoming_events_count'), value: upcoming.length, to: '/admin/events', icon: 'events' as const },
     { label: vi ? 'Bài Lời Chúa' : 'Gospel posts', value: reflectionCount, to: '/admin/reflections', icon: 'reflections' as const },
-    { label: t('admin.pending_messages_count'), value: pendingMessages.length, to: '/admin/messages', icon: 'contact' as const, alert: pendingMessages.length > 0 },
+    { label: t('admin.pending_messages_count'), value: messagesError ? '—' : pendingMessages.length, to: '/admin/messages', icon: 'contact' as const, alert: pendingMessages.length > 0 },
     { label: vi ? 'Người trong Ban mục vụ' : 'Council members', value: teamCount, to: '/admin/ministries', icon: 'ministries' as const },
   ];
 
@@ -118,7 +124,7 @@ export default function AdminOverview() {
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block text-base font-semibold text-slate-900">{event.name[language] || event.name.vi}</span>
-                      <span className="block text-[15px] text-slate-700">{dateLabel(event.date)} · {event.time}</span>
+                      <span className="block text-[15px] text-slate-700">{dateLabel(event.date)} · <span className="whitespace-nowrap">{formatEventTime(event.time, language)}</span></span>
                     </span>
                     <Icon name="chevron" className="w-5 h-5 text-slate-500 shrink-0" />
                   </Link>
@@ -132,10 +138,14 @@ export default function AdminOverview() {
           <div className="flex items-center justify-between gap-3 mb-3">
             <h2 className="text-xl font-semibold text-slate-900">{t('admin.pending_messages_count')}</h2>
             <Link to="/admin/messages" className="inline-flex items-center min-h-11 px-1 text-base font-semibold text-brand-600 hover:underline underline-offset-4">
-              {vi ? 'Mở' : 'Open'}
+              {vi ? 'Xem tất cả' : 'See all'}
             </Link>
           </div>
-          {pendingMessages.length === 0 ? (
+          {messagesError ? (
+            <p role="alert" className="rounded-2xl border border-red-200 bg-red-50 px-4 py-5 text-base text-red-800">
+              {vi ? 'Không tải được tin nhắn. Kiểm tra kết nối mạng rồi tải lại trang.' : "Couldn't load messages. Check the internet connection, then reload the page."}
+            </p>
+          ) : pendingMessages.length === 0 ? (
             <p className="rounded-2xl border border-slate-200 bg-white px-4 py-5 text-base text-slate-800">
               {vi ? 'Không có tin nhắn nào đang chờ trả lời.' : 'No messages are waiting for a reply.'}
             </p>

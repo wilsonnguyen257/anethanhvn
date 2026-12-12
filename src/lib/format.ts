@@ -72,3 +72,9 @@ export const splitReadings = (text: string) => {
   return { readings: refs.join(' · '), excerpt: refs.length ? rest.replace(/^[\s.\-–]+/, '') : text };
 };
 
+
+// Photo names were once saved straight from the file name ("Lễ Giáng Sinh.webp").
+// Show them without the file ending, on the public page and in admin alike.
+export function photoName(name: string | undefined): string {
+  return (name || '').trim().replace(/\.(jpe?g|png|webp|gif|heic|heif|avif)$/i, '');
+}

@@ -21,9 +21,14 @@ export default function AdminMessages() {
   const [searchParams] = useSearchParams();
   const [selectedId, setSelectedId] = useState<string | null>(searchParams.get('id'));
   const [marking, setMarking] = useState(false);
+  // A failed read must not look like an empty inbox.
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
-    const unsub = subscribeMessages(setMessages, () => setMessages([]));
+    const unsub = subscribeMessages(
+      (list) => { setMessages(list); setLoadError(false); },
+      () => { setMessages([]); setLoadError(true); },
+    );
     return unsub;
   }, []);
 
@@ -72,7 +77,20 @@ export default function AdminMessages() {
         />
       </div>
 
-      {filtered.length === 0 ? (
+      {loadError ? (
+        <div role="alert">
+          <EmptyState
+            icon="contact"
+            title={vi ? 'Không tải được tin nhắn' : "Couldn't load messages"}
+            description={vi ? 'Kiểm tra kết nối mạng rồi tải lại trang.' : 'Check the internet connection, then reload the page.'}
+            action={
+              <button type="button" className="btn btn-primary" onClick={() => window.location.reload()}>
+                {vi ? 'Tải lại trang' : 'Reload page'}
+              </button>
+            }
+          />
+        </div>
+      ) : filtered.length === 0 ? (
         <EmptyState
           icon="contact"
           title={tab === 'pending'

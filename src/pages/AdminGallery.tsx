@@ -6,6 +6,7 @@ import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage
 import { useLanguage } from '../contexts/LanguageContext';
 import toast from 'react-hot-toast';
 import { processImageForUpload } from '../lib/image';
+import { photoName } from '../lib/format';
 import { validateDateInput, validateImageFile, validateRequiredText } from '../lib/validation';
 import ImageCropModal from '../components/admin/ImageCropModal';
 import { PageHeader, SearchField, EmptyState, Pagination, Spinner, FieldLabel, fieldClass } from '../components/admin/AdminUI';
@@ -146,7 +147,7 @@ export default function AdminGallery() {
         url,
         thumbnailUrl,
         // The file's name without its extension ("Lễ Phục Sinh.jpg" → "Lễ Phục Sinh").
-        name: file.name.replace(/\.[a-z0-9]{2,5}$/i, '') || 'image',
+        name: file.name.replace(/\.[a-z0-9]{2,5}$/i, '').trim() || 'image',
         created: Date.now(),
         path,
         thumbnailPath,
@@ -169,7 +170,7 @@ export default function AdminGallery() {
 
   const startEdit = (img: GalleryItem) => {
     setEditingId(img.id);
-    setEditName(img.name || '');
+    setEditName(photoName(img.name));
     setEditDate(new Date(img.created).toISOString().split('T')[0]);
     setEditCategory(img.category || '');
   };
@@ -290,7 +291,7 @@ export default function AdminGallery() {
             <span className="text-base font-semibold text-brand-700 break-all">
               {file ? file.name : (vi ? '1. Chọn ảnh từ máy' : '1. Choose a photo')}
             </span>
-            <span className="text-sm text-slate-700">
+            <span className="text-sm text-slate-700 text-balance">
               {file
                 ? (vi ? 'Bấm để chọn ảnh khác' : 'Press to choose another')
                 : (vi ? 'JPG, PNG — tối đa 10MB, tự động thu nhỏ' : 'JPG, PNG — up to 10MB, resized automatically')}
@@ -387,7 +388,7 @@ export default function AdminGallery() {
               <li key={img.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white flex flex-col">
                 <img
                   src={img.thumbnailUrl || img.url}
-                  alt={img.name || t('gallery.photo')}
+                  alt={photoName(img.name) || t('gallery.photo')}
                   className="w-full aspect-[4/3] object-cover bg-slate-100"
                   loading="lazy"
                 />
@@ -439,15 +440,15 @@ export default function AdminGallery() {
                   ) : (
                     <>
                       <div className="min-w-0">
-                        {img.name ? (
-                          <p className="text-base font-semibold text-slate-900 truncate" title={img.name}>{img.name}</p>
+                        {photoName(img.name) ? (
+                          <p className="text-base font-semibold text-slate-900 truncate" title={photoName(img.name)}>{photoName(img.name)}</p>
                         ) : (
                           // Photos from the old gallery list were saved without a name.
                           <p className="text-[15px] italic text-slate-700">{t('admin.gallery.untitled')}</p>
                         )}
                         <p className="text-[15px] text-slate-700">{fmtDate(img.created)}</p>
                         {img.category && (
-                          <span className="mt-1.5 inline-flex rounded-full bg-slate-200 px-2.5 py-0.5 text-[13px] font-semibold text-slate-800">
+                          <span className="mt-1.5 inline-flex rounded-full bg-slate-200 px-2.5 py-0.5 text-sm font-semibold text-slate-800">
                             {categoryOptions.find((o) => o.value === img.category)?.label}
                           </span>
                         )}
