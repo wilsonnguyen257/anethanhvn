@@ -125,9 +125,9 @@ export default function ReflectionDetail() {
         <div className="container-xl">
           <button
             onClick={() => navigate("/reflections")}
-            className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors mb-8"
+            className="inline-flex items-center gap-2 min-h-11 -ml-1 px-1 rounded-lg text-base font-semibold text-brand-600 hover:underline underline-offset-4 mb-6"
           >
-            ‹ {t('reflections.back_to_list')}
+            <span aria-hidden="true">←</span> {t('reflections.back_to_list')}
           </button>
 
           <div className="measure-prose mx-auto flex flex-col items-center gap-3">
@@ -281,7 +281,7 @@ export default function ReflectionDetail() {
 
             <div className="text-center mt-8">
               <button onClick={() => navigate("/reflections")} className="text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors">
-                ‹ {t('reflections.back_to_list')}
+                <span aria-hidden="true">←</span> {t('reflections.back_to_list')}
               </button>
             </div>
           </div>

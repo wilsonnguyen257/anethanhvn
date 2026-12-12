@@ -16,7 +16,7 @@ export default function Give() {
       <section className="pt-16 pb-2 text-center">
         <div className="container-xl">
           <h1 className="h1 !text-4xl md:!text-5xl">{t('give.title')}</h1>
-          <p className="mt-4 text-slate-600 max-w-lg mx-auto leading-relaxed">{t('give.subtitle')}</p>
+          <p className="page-lede">{t('give.subtitle')}</p>
         </div>
         {/* The one page where gold leads — Ủng hộ is the Give action, so
             that's still its one job (DESIGN.md § Colors). */}
@@ -50,7 +50,7 @@ export default function Give() {
               <div className="flex justify-between py-2.5"><span className="text-slate-600">{t('give.bsb')}</span><span className="nums-lining font-semibold text-slate-900">—</span></div>
               <div className="flex justify-between py-2.5"><span className="text-slate-600">{t('give.account_number')}</span><span className="nums-lining font-semibold text-slate-900">—</span></div>
             </div>
-            <p className="text-xs text-slate-600">{t('give.reference_note')}</p>
+            <p className="text-sm text-slate-600">{t('give.reference_note')}</p>
           </div>
 
           {/* Contact */}

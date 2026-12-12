@@ -1,28 +1,28 @@
 import { useEffect, useState } from "react";
-import { NavLink, Link } from "react-router-dom";
+import { NavLink, Link, useLocation } from "react-router-dom";
 import { useLanguage } from "../contexts/LanguageContext";
 import { IS_FIREBASE_CONFIGURED, onAuthStateChanged, logout, type User } from "../lib/firebase";
+import { CHURCH_INFO } from "../lib/constants";
+import Icon, { type IconName } from "./Icon";
 import logo from "../assets/logo.png";
 
-// Primary nav, per the Ba cửa (1d) direction: Giờ lễ is answered by the
-// homepage hero (this Sunday's date, time and place), not a separate nav
-// item, and "Sự kiện" (Events) leads with that same answer on its own page.
-// About and Gallery are back in the primary bar (previously footer-only) —
-// Giới thiệu leads as the newcomer's orientation link, Thư viện ảnh sits near
-// the end since photos are supplementary to the core parish-business items.
-const links = [
-  { to: "/about", key: "nav.about" },
-  { to: "/events", key: "nav.events" },
-  { to: "/reflections", key: "nav.reflections" },
-  { to: "/ministries", key: "nav.ministries" },
-  { to: "/gallery", key: "nav.gallery" },
-  { to: "/contact", key: "nav.contact" },
+// Primary nav. Giờ lễ is answered by the homepage hero (this Sunday's date,
+// time and place), not a separate nav item. Every item carries an icon in the
+// phone menu so it can be found by shape as well as by word.
+const links: { to: string; key: string; icon: IconName }[] = [
+  { to: "/about", key: "nav.about", icon: "about" },
+  { to: "/events", key: "nav.events", icon: "events" },
+  { to: "/reflections", key: "nav.reflections", icon: "reflections" },
+  { to: "/ministries", key: "nav.ministries", icon: "ministries" },
+  { to: "/gallery", key: "nav.gallery", icon: "gallery" },
+  { to: "/contact", key: "nav.contact", icon: "contact" },
 ];
 
 export default function Navbar() {
   const { language, setLanguage, t } = useLanguage();
   const [open, setOpen] = useState(false);
   const [user, setUser] = useState<User | null>(null);
+  const location = useLocation();
 
   useEffect(() => {
     if (!IS_FIREBASE_CONFIGURED) return;
@@ -38,31 +38,38 @@ export default function Navbar() {
     };
   }, []);
 
-  // nav-link-active is a paper pill against the neutral header — per
-  // DESIGN.md it's allowed to be rounded-full because it functions as a
-  // status indicator (which link is current), not a button reverting to
-  // the old pill-everything treatment.
-  const navItem = (to: string, key: string) => (
+  // Close the phone menu whenever the page changes (back button included),
+  // and let Escape close it too.
+  useEffect(() => { setOpen(false); }, [location.pathname]);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [open]);
+
+  // Desktop: the current page gets a tinted pill — a status indicator, the
+  // one place besides chips where DESIGN.md allows rounded-full.
+  const desktopItem = (to: string, label: string) => (
     <NavLink
       key={to}
       to={to}
       className={({ isActive }) =>
-        `rounded-full px-3.5 py-2 text-[15px] font-sans font-semibold transition-colors duration-200 ${
+        `inline-flex items-center min-h-11 rounded-full px-3.5 text-base font-semibold transition-colors duration-200 ${
           isActive
-            ? "bg-surface text-brand-600"
-            : "text-slate-700 hover:text-slate-900"
+            ? "bg-brand-50 text-brand-700"
+            : "text-slate-800 hover:bg-slate-100 hover:text-slate-900"
         }`
       }
-      onClick={() => setOpen(false)}
     >
-      {t(key)}
+      {label}
     </NavLink>
   );
 
-  // Two labelled segments, the current one marked — readable at a glance
-  // without knowing what "VI | EN" means.
-  const languageToggle = (className: string) => (
-    <div role="group" aria-label={t('nav.language')} className={`inline-flex rounded-lg border border-slate-300 p-0.5 ${className}`}>
+  // Desktop: two labelled segments, the current one marked — readable at a
+  // glance without knowing what "VI | EN" means.
+  const languageToggle = (
+    <div role="group" aria-label={t('nav.language')} className="inline-flex rounded-xl border border-slate-300 p-0.5">
       {(['vi', 'en'] as const).map((lang) => (
         <button
           key={lang}
@@ -70,8 +77,8 @@ export default function Navbar() {
           lang={lang}
           aria-pressed={language === lang}
           onClick={() => setLanguage(lang)}
-          className={`rounded-md px-2.5 py-1.5 text-sm font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 ${
-            language === lang ? "bg-brand-600 text-surface" : "text-slate-700 hover:text-brand-600"
+          className={`min-h-10 rounded-[10px] px-3 text-[15px] font-semibold transition-colors duration-200 ${
+            language === lang ? "bg-brand-600 text-white" : "text-slate-800 hover:text-brand-600"
           }`}
         >
           {lang === 'vi' ? 'Tiếng Việt' : 'English'}
@@ -80,163 +87,128 @@ export default function Navbar() {
     </div>
   );
 
+  // Phones: one button that names the *other* language in that language —
+  // "English" on the Vietnamese site, "Tiếng Việt" on the English one — so
+  // switching is a single tap from any page, without opening the menu.
+  const other = language === 'vi' ? 'en' : 'vi';
+  const languageSwitch = (
+    <button
+      type="button"
+      lang={other}
+      onClick={() => setLanguage(other)}
+      className="inline-flex items-center min-h-11 rounded-xl border border-slate-300 px-3 text-[15px] font-semibold text-slate-900 hover:border-brand-600 hover:text-brand-600 transition-colors duration-200"
+    >
+      {other === 'vi' ? 'Tiếng Việt' : 'English'}
+    </button>
+  );
+
+  const mobileItem = (to: string, label: string, icon: IconName, end = false) => (
+    <li key={to}>
+      <NavLink
+        to={to}
+        end={end}
+        className={({ isActive }) =>
+          `flex items-center gap-4 min-h-14 rounded-xl px-3 text-lg font-semibold transition-colors duration-200 ${
+            isActive ? "bg-brand-50 text-brand-700" : "text-slate-900 hover:bg-slate-100"
+          }`
+        }
+      >
+        <Icon name={icon} className="w-6 h-6 shrink-0 text-brand-600" />
+        <span className="flex-1">{label}</span>
+        <Icon name="chevron" className="w-5 h-5 shrink-0 text-slate-500" />
+      </NavLink>
+    </li>
+  );
+
   return (
-    // Nothing is sticky — the header scrolls away with the page — and it's
-    // a flat --color-neutral fill: no transparency or backdrop blur
-    // anywhere in this system except the lightbox scrim.
-    <header className="border-b border-slate-200 bg-slate-100">
+    // Nothing is sticky — the header scrolls away with the page. A flat white
+    // bar on the warm paper; no transparency or blur.
+    <header className="border-b border-slate-200 bg-white">
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-4 focus:py-2 focus:font-semibold focus:text-brand-600 focus:ring-2 focus:ring-brand-600"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:font-semibold focus:text-brand-600 focus:ring-2 focus:ring-brand-600"
       >
         {t('common.skip_to_content')}
       </a>
-      <div className="container-xl flex h-16 items-center justify-between">
-        <Link to="/" className="flex items-center gap-2.5 h-full group">
-          <img src={logo} alt="" className="h-9 w-9 rounded-full object-cover" />
-          <span className="font-serif font-bold text-slate-900 text-[19px]">Anê Thành</span>
+      <div className="container-xl flex h-[72px] items-center gap-2">
+        <Link to="/" className="flex items-center gap-2.5 h-full min-w-0 mr-auto">
+          <img src={logo} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
+          <span className="hidden min-[400px]:inline font-serif font-bold text-slate-900 text-xl" aria-hidden="true">Anê Thành</span>
           <span className="sr-only">{t('nav.logo_alt')}</span>
         </Link>
 
-        <nav className="hidden items-center gap-0.5 xl:flex">
-          {links.map((link) => navItem(link.to, link.key))}
+        <nav aria-label={t('nav.menu')} className="hidden items-center gap-1 xl:flex">
+          {links.map((link) => desktopItem(link.to, t(link.key)))}
 
-          {/* Admin link (only shown when user is signed in) */}
-          {IS_FIREBASE_CONFIGURED && user && (
-            <NavLink
-              to="/admin"
-              className={({ isActive }) =>
-                `rounded-full px-3.5 py-2 text-[15px] font-semibold transition-colors duration-200 ${
-                  isActive ? "bg-surface text-brand-600" : "text-slate-700 hover:text-slate-900"
-                }`
-              }
-            >
-              Admin
-            </NavLink>
-          )}
+          {IS_FIREBASE_CONFIGURED && user && desktopItem('/admin', 'Admin')}
 
-          <div className="ml-3 pl-3 border-l border-slate-200">
-            {languageToggle('')}
-          </div>
+          <div className="ml-3 pl-4 border-l border-slate-200">{languageToggle}</div>
 
-          {/* Sign out button (only shown when user is signed in) */}
           {IS_FIREBASE_CONFIGURED && user && (
             <button
+              type="button"
               onClick={() => void logout()}
-              className="rounded-xl px-3 py-2 text-sm font-semibold text-slate-700 transition-colors duration-200 hover:text-red-600"
+              className="min-h-11 rounded-xl px-3 text-[15px] font-semibold text-slate-800 transition-colors duration-200 hover:text-red-600"
             >
               {t('nav.sign_out')}
             </button>
           )}
 
-          {/* Give — the one accent (Dusty Lavender) button on the site, and only ever this one. */}
-          <NavLink
-            to="/give"
-            className="btn-give ml-3 rounded-xl px-5 py-2 text-sm font-semibold"
-            onClick={() => setOpen(false)}
-          >
+          {/* Give — the one accent (gold) button on the site, and only ever this one. */}
+          <NavLink to="/give" className="btn-give ml-3 inline-flex items-center min-h-11 rounded-xl px-5 text-base font-semibold">
             {t('nav.give')}
           </NavLink>
         </nav>
 
-        {/* Below xl, Give stays visible beside the menu button rather than
-            hiding inside the menu. */}
-        <div className="xl:hidden ml-auto mr-2">
-          <NavLink to="/give" className="btn-give inline-flex items-center rounded-xl px-4 min-h-11 text-sm font-semibold">
-            {t('nav.give')}
-          </NavLink>
+        {/* Below xl: the language switch and a labelled Menu button. A word
+            beside the icon, because "three lines" isn't obvious to everyone. */}
+        <div className="flex items-center gap-2 xl:hidden">
+          {languageSwitch}
+          <button
+            type="button"
+            className="inline-flex items-center gap-2 min-h-11 rounded-xl border border-slate-300 px-3 text-[15px] font-semibold text-slate-900 hover:border-brand-600 transition-colors duration-200"
+            onClick={() => setOpen((v) => !v)}
+            aria-label={open ? t('nav.close_menu') : t('nav.open_menu')}
+            aria-expanded={open}
+            aria-controls="mobile-menu"
+          >
+            <Icon name={open ? 'close' : 'menu'} className="w-6 h-6" />
+            <span aria-hidden="true">{open ? t('nav.close') : t('nav.menu')}</span>
+          </button>
         </div>
-        <button
-          className="xl:hidden rounded-xl p-2.5 min-w-[44px] min-h-[44px] hover:bg-slate-100 transition-colors duration-200"
-          onClick={() => setOpen((v) => !v)}
-          aria-label={open ? t('nav.close_menu') : t('nav.open_menu')}
-          aria-expanded={open}
-          aria-controls="mobile-menu"
-        >
-          {open ? (
-            // X (close) icon
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              className="h-6 w-6 text-slate-700"
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          ) : (
-            // Hamburger icon
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              className="h-6 w-6 text-slate-700"
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
-            </svg>
-          )}
-        </button>
       </div>
+
       {open && (
-        <div
-          id="mobile-menu"
-          className="xl:hidden border-t border-slate-200 bg-surface animate-fade"
-        >
-          <div className="container-xl flex flex-col gap-1 py-4">
-            {/* Language first: someone who can't read the current one needs it before anything else. */}
-            <div className="px-3 pb-2 mb-1 border-b border-slate-100">{languageToggle('')}</div>
-            {links.map((l) => (
-              <NavLink
-                key={l.to}
-                to={l.to}
-                className={({ isActive }) =>
-                  `rounded-xl px-3 py-2.5 text-[15px] font-semibold ${
-                    isActive ? "bg-slate-100 text-brand-600" : "text-slate-600 hover:bg-slate-100"
-                  }`
-                }
-                onClick={() => setOpen(false)}
-              >
-                {t(l.key)}
+        <div id="mobile-menu" className="xl:hidden border-t border-slate-200 bg-white animate-fade">
+          <nav aria-label={t('nav.menu')} className="container-xl py-3">
+            <ul className="space-y-1">
+              {mobileItem('/', t('nav.home'), 'home', true)}
+              {links.map((l) => mobileItem(l.to, t(l.key), l.icon))}
+              {IS_FIREBASE_CONFIGURED && user && mobileItem('/admin', 'Admin', 'about')}
+            </ul>
+
+            {/* The two things people most often come to do, as full-width buttons. */}
+            <div className="mt-4 pt-4 border-t border-slate-200 grid gap-3 sm:grid-cols-2">
+              <NavLink to="/give" className="btn btn-give w-full">
+                <Icon name="give" className="w-5 h-5" />
+                {t('nav.give')}
               </NavLink>
-            ))}
-
-            <NavLink
-              to="/give"
-              className="btn-give rounded-xl px-3 py-2.5 text-[15px] font-semibold text-center mt-1"
-              onClick={() => setOpen(false)}
-            >
-              {t('nav.give')}
-            </NavLink>
-
-            {/* Admin link for mobile (only shown when user is signed in) */}
-            {IS_FIREBASE_CONFIGURED && user && (
-              <NavLink
-                to="/admin"
-                className={({ isActive }) =>
-                  `rounded-xl px-3 py-2.5 text-[15px] font-semibold ${
-                    isActive ? "bg-slate-100 text-slate-900 font-semibold" : "text-slate-600 hover:bg-slate-100"
-                  }`
-                }
-                onClick={() => setOpen(false)}
-              >
-                Admin
-              </NavLink>
-            )}
-
-            <div className="mt-2 pt-2 border-t border-slate-100 space-y-1">
-              {IS_FIREBASE_CONFIGURED && user && (
-                <button
-                  onClick={() => void logout()}
-                  className="w-full text-left px-3 py-2.5 rounded-xl text-[15px] font-semibold text-slate-700 hover:bg-red-50 hover:text-red-700 transition-colors"
-                >
-                  {t('nav.sign_out')}
-                </button>
-              )}
+              <a href={`tel:${CHURCH_INFO.PHONE}`} className="btn btn-outline w-full">
+                <Icon name="phone" className="w-5 h-5" />
+                {t('home.call')} <span className="nums-lining whitespace-nowrap">{CHURCH_INFO.PHONE_DISPLAY}</span>
+              </a>
             </div>
-          </div>
+
+            {IS_FIREBASE_CONFIGURED && user && (
+              <button
+                type="button"
+                onClick={() => void logout()}
+                className="mt-3 w-full min-h-12 text-left px-3 rounded-xl text-base font-semibold text-slate-800 hover:bg-red-50 hover:text-red-700 transition-colors"
+              >
+                {t('nav.sign_out')}
+              </button>
+            )}
+          </nav>
         </div>
       )}
     </header>

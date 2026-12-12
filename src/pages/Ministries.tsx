@@ -79,7 +79,7 @@ export default function Ministries() {
       <section className="pt-16 pb-2 text-center">
         <div className="container-xl">
           <h1 className="h1 !text-4xl md:!text-5xl">{t('ministries.title')}</h1>
-          <p className="mt-4 text-slate-600 max-w-lg mx-auto leading-relaxed">{t('ministries.description')}</p>
+          <p className="page-lede">{t('ministries.description')}</p>
         </div>
       </section>
 
@@ -100,7 +100,7 @@ export default function Ministries() {
                     )}
                   </span>
                   <h3 className="text-sm font-semibold text-slate-900">{member.name}</h3>
-                  <p className="nums-lining text-xs text-slate-600">{member.role}</p>
+                  <p className="nums-lining text-sm text-slate-600">{member.role}</p>
                 </div>
               ))}
             </div>

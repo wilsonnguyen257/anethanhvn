@@ -82,7 +82,7 @@ export default function Gallery() {
       <section className="pt-16 pb-2 text-center">
         <div className="container-xl">
           <h1 className="h1 !text-4xl md:!text-5xl">{t('gallery.title')}</h1>
-          <p className="mt-4 text-slate-600 max-w-xl mx-auto leading-relaxed">{t('gallery.subtitle')}</p>
+          <p className="page-lede">{t('gallery.subtitle')}</p>
         </div>
       </section>
 
@@ -176,7 +176,7 @@ export default function Gallery() {
                           <p className="text-sm font-semibold text-slate-800 line-clamp-1" title={img.name}>
                             {img.name}
                           </p>
-                          <p className="nums-lining text-xs text-slate-600 mt-0.5">
+                          <p className="nums-lining text-sm text-slate-600 mt-0.5">
                             {new Date(img.created).toLocaleDateString(language === 'vi' ? 'vi-VN' : 'en-US')}
                           </p>
                         </div>

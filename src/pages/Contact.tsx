@@ -109,7 +109,7 @@ export default function Contact() {
       <section className="pt-16 pb-2 text-center">
         <div className="container-xl">
           <h1 className="h1 !text-4xl md:!text-5xl">{t('contact.title')}</h1>
-          <p className="mt-4 text-slate-600 max-w-lg mx-auto">{t('contact.description')}</p>
+          <p className="page-lede">{t('contact.description')}</p>
         </div>
       </section>
 

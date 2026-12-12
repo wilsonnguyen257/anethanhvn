@@ -9,6 +9,7 @@ import { db } from '../lib/firebase';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { CHURCH_INFO } from '../lib/constants';
 import { nextMassSunday, SEASON_NAME } from '../lib/liturgical';
+import Icon, { type IconName } from '../components/Icon';
 
 // The bundled hero photo: drop `hero.jpg` (or .jpeg/.webp/.png) into
 // src/assets and it's picked up at build time. An admin-set photo
@@ -44,6 +45,17 @@ const isRealEnglish = (en: string | undefined, vi: string | undefined) =>
 // Mt 20,1-16a"). Split them off so the teaser starts with prose and the
 // readings get their own line.
 const READINGS = /^((?:\d\s?)?[A-ZĐ][\p{L}]{0,3}\.?\s\d+[,:][\d\w,.:\-–]+;?\s*)+/u;
+
+// The site's sections again, as large labelled cards: for visitors who'd
+// rather tap a picture and a sentence than find a word in a menu bar.
+const QUICK_LINKS: { to: string; nav: string; desc: string; icon: IconName }[] = [
+  { to: '/events', nav: 'nav.events', desc: 'home.quick_events', icon: 'events' },
+  { to: '/reflections', nav: 'nav.reflections', desc: 'home.quick_reflections', icon: 'reflections' },
+  { to: '/contact', nav: 'nav.contact', desc: 'home.quick_contact', icon: 'contact' },
+  { to: '/about', nav: 'nav.about', desc: 'home.quick_about', icon: 'about' },
+  { to: '/ministries', nav: 'nav.ministries', desc: 'home.quick_ministries', icon: 'ministries' },
+  { to: '/gallery', nav: 'nav.gallery', desc: 'home.quick_gallery', icon: 'gallery' },
+];
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const DAY = 86_400_000;
@@ -233,7 +245,7 @@ const Home: React.FC = () => {
       <section className="bg-surface px-4 pt-8 sm:pt-16 pb-4">
         <div className="max-w-[820px] mx-auto flex flex-col items-center text-center">
           <h1 className="h1 text-balance">{t('home.hero_title')}</h1>
-          <p className="mt-2 sm:mt-4 text-[15px] sm:text-[19px] text-slate-900 max-w-[600px] leading-relaxed text-pretty">
+          <p className="mt-3 sm:mt-4 text-lg sm:text-xl text-slate-900 max-w-[600px] leading-relaxed text-pretty">
             {t('home.hero_subtitle')}
           </p>
 
@@ -241,7 +253,7 @@ const Home: React.FC = () => {
             aria-labelledby="next-mass-heading"
             className="mt-5 sm:mt-10 w-full max-w-[640px] border-y border-slate-200 py-5 sm:py-8 flex flex-col items-center gap-2.5 sm:gap-3"
           >
-            <h2 id="next-mass-heading" className="text-[15px] font-semibold text-slate-700">
+            <h2 id="next-mass-heading" className="text-base font-semibold text-slate-800">
               {isToday ? t('home.next_mass_today') : t('home.next_mass')}
             </h2>
             <p className="font-serif font-bold text-slate-900 text-[38px] sm:text-5xl leading-[1.1] nums-lining text-balance">
@@ -264,21 +276,22 @@ const Home: React.FC = () => {
               {' · '}
               {t('home.venue')}, {t('home.location_short')}
             </p>
-            <div className="flex flex-wrap gap-3 justify-center mt-2">
-              <a href={CHURCH_INFO.MAPS_LINK} target="_blank" rel="noopener noreferrer" className="btn btn-primary">
+            {/* Phones: one full-width button per row, easiest to hit. */}
+            <div className="mt-2 flex w-full max-w-sm flex-col gap-3 sm:max-w-none sm:w-auto sm:flex-row sm:flex-wrap sm:justify-center">
+              <a href={CHURCH_INFO.MAPS_LINK} target="_blank" rel="noopener noreferrer" className="btn btn-primary w-full sm:w-auto">
                 <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.75} stroke="currentColor" className="w-5 h-5">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
                   <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z" />
                 </svg>
                 {t('home.directions')}
               </a>
-              <button type="button" onClick={addToCalendar} className="btn btn-outline">
+              <button type="button" onClick={addToCalendar} className="btn btn-outline w-full sm:w-auto">
                 <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.75} stroke="currentColor" className="w-5 h-5">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5" />
                 </svg>
                 {t('home.add_to_calendar')}
               </button>
-              <a href={`tel:${CHURCH_INFO.PHONE}`} className="btn btn-outline">
+              <a href={`tel:${CHURCH_INFO.PHONE}`} className="btn btn-outline w-full sm:w-auto">
                 <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.75} stroke="currentColor" className="w-5 h-5">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 0 0 2.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 0 1-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 0 0-1.091-.852H4.5A2.25 2.25 0 0 0 2.25 4.5v2.25Z" />
                 </svg>
@@ -305,6 +318,28 @@ const Home: React.FC = () => {
           )}
 
           <div className="rule-signature mt-10" />
+        </div>
+      </section>
+
+      <section aria-labelledby="quick-heading" className="px-4 pt-8 pb-6">
+        <div className="max-w-5xl mx-auto">
+          <h2 id="quick-heading" className="h2 text-center text-balance">{t('home.quick_title')}</h2>
+          <ul className="mt-8 grid gap-3 sm:gap-4 min-[520px]:grid-cols-2 lg:grid-cols-3">
+            {QUICK_LINKS.map((q) => (
+              <li key={q.to}>
+                <Link to={q.to} className="card !p-5 flex items-center gap-4 h-full group">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-600">
+                    <Icon name={q.icon} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-lg font-semibold text-slate-900 group-hover:text-brand-600 transition-colors">{t(q.nav)}</span>
+                    <span className="block mt-0.5 text-[15px] leading-snug text-slate-700">{t(q.desc)}</span>
+                  </span>
+                  <Icon name="chevron" className="w-5 h-5 shrink-0 text-slate-500 group-hover:text-brand-600 transition-colors" />
+                </Link>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 

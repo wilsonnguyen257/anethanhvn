@@ -19,9 +19,8 @@ export default {
         serif: ['"Playfair Display"', 'Georgia', 'serif'],
       },
       colors: {
-        // --- Anê Thành palette v2: Black / Deep Space Blue / Dusty Lavender /
-        // Dusty Mauve / Cool Steel. Replaces the earlier Vietnamese Heritage
-        // (sơn mài red / temple gold) direction — see DESIGN.md.
+        // --- Anê Thành palette v3 ("easy to read"): Deep Space Blue on warm
+        // paper, with liturgical gold as the single accent — see DESIGN.md.
 
         // Primary — Deep Space Blue. Every primary interaction: links,
         // primary buttons, active nav state, focus rings.
@@ -37,41 +36,42 @@ export default {
           800: '#071C30',
           900: '#041220',
         },
-        // Accent — Dusty Lavender, with Dusty Mauve as its lighter step. One
-        // job only: the Give action and liturgical-season highlight badges.
-        // Default sits at 400 (Dusty Lavender), hover at 500.
+        // Accent — liturgical gold. One job only: the Give action, the
+        // liturgical-season badge and the page's one signature rule.
+        // Default sits at 400 (white text 5.6:1), hover at 500, active at 600.
+        // 300 is the light gold for use on the dark blue only (7.8:1).
         accent: {
-          50: '#FBF7FC',
-          100: '#F0E6F2',
-          200: '#DCC2E0',
-          300: '#A188A6', // Dusty Mauve (given)
-          400: '#7F5A83', // Dusty Lavender (given) — the default accent
-          500: '#6A4A6E',
-          600: '#543A57',
-          700: '#3F2C41',
-          800: '#2A1E2B',
-          900: '#150F16',
+          50: '#FBF6EC',
+          100: '#F7EDD9',
+          200: '#F3E6C8', // badge-season fill (ink text 14:1)
+          300: '#E8C26B', // gold on dark blue only
+          400: '#8A5F14', // the default accent
+          500: '#74500F',
+          600: '#5E410C',
+          700: '#4A330A',
+          800: '#352507',
+          900: '#201604',
         },
-        // Cool Steel — page ground. Flat, not a ramp: the ramp work for this
-        // coolness lives in the `slate` override below.
-        surface: '#F6F7F8',
+        // Warm paper — page ground.
+        surface: '#FAF8F4',
 
-        // Every neutral in this system is a cool, Cool-Steel-derived tint —
-        // remapping Tailwind's own `slate` scale means every existing
+        // Every neutral in this system is a warm paper-and-ink tint.
+        // Remapping Tailwind's own `slate` scale means every existing
         // `text-slate-*` / `bg-slate-*` / `border-slate-*` class in the app
-        // inherits the new palette with no class-name changes required.
-        // Cool Steel itself sits at 400; Black sits at 900 (ink/on-surface).
+        // inherits the palette with no class-name changes required.
+        // 600 is the lightest grey allowed for text (6.5:1 on paper);
+        // 900 is ink.
         slate: {
-          50: '#F6F7F8',
-          100: '#ECEDEF',
-          200: '#D7D9DC',
-          300: '#BCC0C4',
-          400: '#9DA2AB',
-          500: '#7E838C',
-          600: '#61656C',
-          700: '#45484D',
-          800: '#292B2E',
-          900: '#020202',
+          50: '#FAF8F4',
+          100: '#F3EFE8',
+          200: '#E3DDD2',
+          300: '#CCC4B6',
+          400: '#A9A193',
+          500: '#857E72',
+          600: '#5E5A52',
+          700: '#46423C',
+          800: '#2E2B27',
+          900: '#1C1A17',
         },
         // Error — dusty terracotta. Remaps Tailwind's `red` so every existing
         // error/destructive usage (form validation, delete actions) lands in-family.
@@ -113,6 +113,16 @@ export default {
           800: '#223524',
           900: '#141F15',
         },
+      },
+      // Type scale raised one step for an older readership: body text is
+      // 17px, the smallest text anywhere is 13px. Every `text-sm`/`text-xs`
+      // in the app grows with it, so no page needs re-editing for size.
+      fontSize: {
+        xs: ['0.8125rem', { lineHeight: '1.25rem' }],    // 13px
+        sm: ['0.9375rem', { lineHeight: '1.45rem' }],    // 15px
+        base: ['1.0625rem', { lineHeight: '1.7rem' }],   // 17px
+        lg: ['1.1875rem', { lineHeight: '1.8rem' }],     // 19px
+        xl: ['1.3125rem', { lineHeight: '1.9rem' }],     // 21px
       },
       borderRadius: {
         // Hierarchical, per DESIGN.md: sm(lg)=inputs, md(xl)=buttons, lg(2xl)=cards.

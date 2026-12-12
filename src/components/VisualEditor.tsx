@@ -318,7 +318,7 @@ export default function VisualEditor({
       <style>{`
         [contentEditable]:empty:before {
           content: attr(data-placeholder);
-          color: #61656C;
+          color: #5E5A52;
           pointer-events: none;
           position: absolute;
         }
