@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { v4 as uuidv4 } from 'uuid';
 import { useLanguage } from '../contexts/LanguageContext';
 import { subscribeJson, saveItem, deleteItem } from '../lib/storage';
@@ -35,9 +35,10 @@ export default function AdminReflections() {
   const { language } = useLanguage();
   const [reflections, setReflections] = useState<Reflection[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'active' | 'archive'>('active');
+  const [activeTab, setActiveTab] = useState<'active' | 'draft' | 'archive'>('active');
   const retentionDays = 90;
   const [restoringId, setRestoringId] = useState<string | null>(null);
+  const [publishingId, setPublishingId] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [pendingImageFile, setPendingImageFile] = useState<File | null>(null);
@@ -152,7 +153,9 @@ export default function AdminReflections() {
   };
 
   // Save (create or update)
-  const handleSave = async () => {
+  // mode: 'publish' puts it on the website, 'draft' keeps it hidden,
+  // 'keep' saves an edit without changing whether it is published.
+  const handleSave = async (mode: 'publish' | 'draft' | 'keep' = 'keep') => {
     // Validate required fields to prevent blank reflections
     if (!formData.titleVi.trim() || !formData.contentVi.trim() || !formData.author.trim()) {
       toast.error(language === 'vi' ? 'Vui lòng điền Tiêu đề, Nội dung và Tác giả.' : 'Please fill in Title, Content, and Author.');
@@ -177,9 +180,14 @@ export default function AdminReflections() {
       return;
     }
 
+    const existingStatus = editingId ? reflections.find(r => r.id === editingId)?.status : undefined;
+    const nextStatus: Reflection['status'] =
+      mode === 'publish' ? 'published' : mode === 'draft' ? 'draft' : existingStatus === 'draft' ? 'draft' : 'published';
+
     const reflection: Reflection = editingId
       ? {
           ...reflections.find(r => r.id === editingId)!,
+          status: nextStatus,
           title: { vi: formData.titleVi, en: titleEn },
           content: { vi: sanitizedContentVi, en: sanitizedContentEn },
           author: formData.author,
@@ -202,7 +210,7 @@ export default function AdminReflections() {
           youtubeLink: youtube.normalized,
           driveLink: drive.normalized,
           date: formData.date,
-          status: 'published',
+          status: nextStatus,
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
         };
@@ -222,7 +230,11 @@ export default function AdminReflections() {
       resetForm();
       setFormOpen(false);
       window.scrollTo({ top: 0 });
-      toast.success(language === 'vi' ? 'Đã lưu thành công!' : 'Saved successfully!');
+      setActiveTab(nextStatus === 'draft' ? 'draft' : 'active');
+      setCurrentPage(1);
+      toast.success(nextStatus === 'draft'
+        ? (language === 'vi' ? 'Đã lưu nháp. Bấm “Xem trước” để xem trước khi đăng.' : 'Draft saved. Press “Preview” to check it before publishing.')
+        : (language === 'vi' ? 'Đã lưu thành công!' : 'Saved successfully!'));
     } catch (error) {
       console.error('Save error:', error);
       toast.error(language === 'vi' ? 'Lỗi khi lưu.' : 'Error saving.');
@@ -237,7 +249,7 @@ export default function AdminReflections() {
     if (!confirm(language === 'vi' ? 'Chuyển bài này vào lưu trữ?\n\nBài sẽ không còn hiện trên trang web. Quý vị có thể khôi phục trong 90 ngày.' : 'Move this post to the archive?\n\nIt will no longer show on the website. You can restore it within 90 days.')) return;
     setDeletingId(id);
     try {
-      const updated: Reflection[] = reflections.map(r => r.id === id ? { ...r, status: 'deleted' as const, deletedAt: new Date().toISOString() } : r);
+      const updated: Reflection[] = reflections.map(r => r.id === id ? { ...r, status: 'deleted' as const, archivedFrom: r.status === 'draft' ? 'draft' as const : 'published' as const, deletedAt: new Date().toISOString() } : r);
       const item = updated.find(r => r.id === id);
       if (!item) return;
       
@@ -258,7 +270,7 @@ export default function AdminReflections() {
 
   const handleRestore = async (id: string) => {
     setRestoringId(id);
-    const updated: Reflection[] = reflections.map(r => r.id === id ? { ...r, status: 'published' as const, deletedAt: undefined } : r);
+    const updated: Reflection[] = reflections.map(r => r.id === id ? { ...r, status: r.archivedFrom === 'draft' ? 'draft' as const : 'published' as const, archivedFrom: undefined, deletedAt: undefined } : r);
     const item = updated.find(r => r.id === id);
     if (!item) return;
 
@@ -274,6 +286,30 @@ export default function AdminReflections() {
       toast.error(language === 'vi' ? 'Lỗi khi khôi phục.' : 'Error restoring.');
     } finally {
       setRestoringId(null);
+    }
+  };
+
+  // Puts a draft on the website.
+  const handlePublish = async (id: string) => {
+    setPublishingId(id);
+    const updated: Reflection[] = reflections.map(r => r.id === id ? { ...r, status: 'published' as const } : r);
+    const item = updated.find(r => r.id === id);
+    if (!item) {
+      setPublishingId(null);
+      return;
+    }
+    try {
+      await Promise.all([
+        saveItem('reflections', item),
+        logAuditAction('reflection.update', { id }),
+      ]);
+      setReflections(updated);
+      toast.success(language === 'vi' ? 'Đã đăng lên trang web!' : 'Published on the website!');
+    } catch (err) {
+      console.error('Publish error:', err);
+      toast.error(language === 'vi' ? 'Lỗi khi đăng. Vui lòng thử lại.' : 'Error publishing. Please try again.');
+    } finally {
+      setPublishingId(null);
     }
   };
 
@@ -320,7 +356,8 @@ export default function AdminReflections() {
   // Filter and Sort
   const filteredReflections = reflections
     .filter(r => {
-      if (activeTab === 'active' && r.status === 'deleted') return false;
+      if (activeTab === 'active' && (r.status === 'deleted' || r.status === 'draft')) return false;
+      if (activeTab === 'draft' && r.status !== 'draft') return false;
       if (activeTab === 'archive' && r.status !== 'deleted') return false;
       const searchLower = searchTerm.toLowerCase();
       return (
@@ -357,12 +394,32 @@ export default function AdminReflections() {
     d ? parseEventDate(d).toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '';
   const daysLeft = (r: Reflection) =>
     r.deletedAt ? Math.max(0, retentionDays - Math.floor((Date.now() - new Date(r.deletedAt).getTime()) / (1000 * 60 * 60 * 24))) : retentionDays;
-  const activeCount = reflections.filter((r) => r.status !== 'deleted').length;
-  const archiveCount = reflections.length - activeCount;
+  const draftCount = reflections.filter((r) => r.status === 'draft').length;
+  const archiveCount = reflections.filter((r) => r.status === 'deleted').length;
+  const activeCount = reflections.length - draftCount - archiveCount;
   const postTitle = (r: Reflection) => r.title?.vi || r.title?.en || (vi ? 'Bài chưa có tiêu đề' : 'Untitled post');
 
   const rowActions = (r: Reflection) =>
-    activeTab === 'active' ? (
+    activeTab === 'draft' ? (
+      <>
+        <Link to={`/reflections/${r.id}`} target="_blank" rel="noopener noreferrer" className="btn btn-outline btn-sm">
+          <Icon name="eye" className="w-5 h-5" />
+          {vi ? 'Xem trước' : 'Preview'}
+        </Link>
+        <button type="button" onClick={() => handlePublish(r.id)} disabled={publishingId === r.id} className="btn btn-primary btn-sm">
+          {publishingId === r.id ? <Spinner /> : <Icon name="check" className="w-5 h-5" />}
+          {vi ? 'Đăng' : 'Publish'}
+        </button>
+        <button type="button" onClick={() => handleEdit(r)} className="btn btn-outline btn-sm">
+          <Icon name="edit" className="w-5 h-5" />
+          {vi ? 'Sửa' : 'Edit'}
+        </button>
+        <button type="button" onClick={() => handleDelete(r.id)} disabled={deletingId === r.id} className="btn btn-danger btn-sm">
+          {deletingId === r.id ? <Spinner /> : <Icon name="archive" className="w-5 h-5" />}
+          {vi ? 'Lưu trữ' : 'Archive'}
+        </button>
+      </>
+    ) : activeTab === 'active' ? (
       <>
         <button type="button" onClick={() => handleEdit(r)} className="btn btn-outline btn-sm">
           <Icon name="edit" className="w-5 h-5" />
@@ -391,6 +448,10 @@ export default function AdminReflections() {
       <span className="inline-flex items-center rounded-full bg-slate-200 px-2.5 py-0.5 text-[13px] font-semibold text-slate-800">
         {vi ? `Còn ${daysLeft(r)} ngày trước khi xóa` : `${daysLeft(r)} days until deleted`}
       </span>
+    ) : activeTab === 'draft' ? (
+      <span className="inline-flex items-center rounded-full bg-brand-50 px-2.5 py-0.5 text-[13px] font-semibold text-brand-700">
+        {vi ? 'Bản nháp · chưa hiện trên trang' : 'Draft · not on the website'}
+      </span>
     ) : null;
 
   const thumb = (r: Reflection, size: string) =>
@@ -401,6 +462,8 @@ export default function AdminReflections() {
         <Icon name="reflections" className="w-6 h-6" />
       </span>
     );
+
+  const editingPublished = !!editingId && reflections.find((r) => r.id === editingId)?.status !== 'draft';
 
   // ---- Form view -------------------------------------------------------
   if (formOpen) {
@@ -590,15 +653,22 @@ export default function AdminReflections() {
           <button type="button" onClick={closeForm} className="btn btn-outline">
             {vi ? 'Hủy' : 'Cancel'}
           </button>
-          <button type="button" onClick={handleSave} disabled={uploading || isSubmitting} className="btn btn-primary sm:min-w-48">
-            {(uploading || isSubmitting) ? <Spinner /> : <Icon name="check" className="w-5 h-5" />}
+          {!editingPublished && (
+            <button type="button" onClick={() => handleSave('draft')} disabled={uploading || isSubmitting} className="btn btn-outline">
+              {vi ? 'Lưu nháp' : 'Save draft'}
+            </button>
+          )}
+          <button type="button" onClick={() => handleSave(editingPublished ? 'keep' : 'publish')} disabled={uploading || isSubmitting} className="btn btn-primary sm:min-w-48">
+            {(uploading || isSubmitting) ? <Spinner /> : <Icon name="check" className="w-5 h-5 max-[359px]:hidden" />}
             {uploading
               ? (vi ? 'Đang tải ảnh...' : 'Uploading...')
               : isSubmitting
                 ? (vi ? 'Đang lưu...' : 'Saving...')
-                : editingId
+                : editingPublished
                   ? (vi ? 'Lưu thay đổi' : 'Save changes')
-                  : (vi ? 'Đăng bài' : 'Publish post')}
+                  : editingId
+                    ? (vi ? 'Đăng' : 'Publish')
+                    : <><span className="sm:hidden">{vi ? 'Đăng' : 'Publish'}</span><span className="hidden sm:inline">{(vi ? 'Đăng bài' : 'Publish post')}</span></>}
           </button>
         </FormActions>
       </div>
@@ -628,7 +698,8 @@ export default function AdminReflections() {
           value={activeTab}
           onChange={(v) => { setActiveTab(v); setCurrentPage(1); }}
           options={[
-            { value: 'active', label: vi ? 'Đang hiển thị' : 'Published', count: activeCount },
+            { value: 'active', label: vi ? 'Đã đăng' : 'Published', count: activeCount },
+            { value: 'draft', label: vi ? 'Bản nháp' : 'Drafts', count: draftCount },
             { value: 'archive', label: vi ? 'Lưu trữ' : 'Archive', count: archiveCount },
           ]}
         />
@@ -655,6 +726,14 @@ export default function AdminReflections() {
         </div>
       </div>
 
+      {activeTab === 'draft' && (
+        <p className="mb-4 rounded-xl border border-slate-200 bg-white px-4 py-3 text-[15px] text-slate-800">
+          {vi
+            ? 'Bản nháp chỉ quản trị viên thấy. Bấm “Xem trước” để xem như trên trang web, rồi bấm “Đăng” khi đã sẵn sàng.'
+            : 'Only admins can see drafts. Press “Preview” to see one as it will look on the website, then “Publish” when it is ready.'}
+        </p>
+      )}
+
       {activeTab === 'archive' && (
         <p className="mb-4 rounded-xl border border-slate-200 bg-white px-4 py-3 text-[15px] text-slate-800">
           {vi
@@ -670,6 +749,12 @@ export default function AdminReflections() {
             title={vi ? 'Không tìm thấy bài nào' : 'No posts found'}
             description={vi ? `Không có bài nào khớp với “${searchTerm}”.` : `Nothing matches “${searchTerm}”.`}
             action={<button type="button" onClick={() => setSearchTerm('')} className="btn btn-outline">{vi ? 'Xóa tìm kiếm' : 'Clear search'}</button>}
+          />
+        ) : activeTab === 'draft' ? (
+          <EmptyState
+            icon="edit"
+            title={vi ? 'Không có bản nháp nào' : 'No drafts'}
+            description={vi ? 'Khi viết, bấm “Lưu nháp” để lưu lại mà chưa đăng lên trang.' : 'While writing, press “Save draft” to keep it without putting it on the website.'}
           />
         ) : activeTab === 'archive' ? (
           <EmptyState icon="archive" title={vi ? 'Lưu trữ đang trống' : 'The archive is empty'} />

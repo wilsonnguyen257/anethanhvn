@@ -2,6 +2,8 @@ import { useParams, useNavigate, Link } from "react-router-dom";
 import SEO from "../components/SEO";
 import { useEffect, useState } from "react";
 import { useLanguage } from "../contexts/LanguageContext";
+import { useSignedIn } from "../lib/useSignedIn";
+import DraftBanner from "../components/DraftBanner";
 import { subscribeJson } from "../lib/storage";
 import ReflectionCover from "../components/ReflectionCover";
 import { sanitizeRichHtml } from "../lib/sanitizeHtml";
@@ -36,6 +38,8 @@ export default function ReflectionDetail() {
   // Bài sau →" footer row the prototype calls for.
   const [prevId, setPrevId] = useState<string | null>(null);
   const [nextId, setNextId] = useState<string | null>(null);
+  const [isDraft, setIsDraft] = useState(false);
+  const signedIn = useSignedIn();
 
   useEffect(() => {
     if (!id) return;
@@ -47,7 +51,10 @@ export default function ReflectionDetail() {
           .filter((it) => (it.status || 'published') === 'published')
           .sort((a, b) => new Date(b.date || '').getTime() - new Date(a.date || '').getTime());
         const index = published.findIndex((r) => r.id === id);
-        const found = index !== -1 ? published[index] : undefined;
+        // A draft is only shown to a signed-in admin, as a preview.
+        const draft = index === -1 ? (items || []).find((it) => it.id === id && it.status === 'draft') : undefined;
+        if (draft && signedIn === null) return; // wait until we know who is looking
+        const found = index !== -1 ? published[index] : draft && signedIn ? draft : undefined;
         if (!found) {
           // An empty list usually means data is still loading; only redirect once we know the id is missing.
           if (published.length > 0) navigate("/reflections");
@@ -74,7 +81,8 @@ export default function ReflectionDetail() {
         setReflection(mapped);
         // Newest-first order: "previous" (older) is the next index, "next"
         // (newer) is the prior index.
-        setPrevId(index < published.length - 1 ? published[index + 1].id : null);
+        setIsDraft(index === -1);
+        setPrevId(index !== -1 && index < published.length - 1 ? published[index + 1].id : null);
         setNextId(index > 0 ? published[index - 1].id : null);
       },
       (e) => {
@@ -83,7 +91,7 @@ export default function ReflectionDetail() {
       }
     );
     return () => { unsub(); };
-  }, [id, navigate]);
+  }, [id, navigate, signedIn]);
 
   if (!reflection) return null;
 
@@ -105,6 +113,7 @@ export default function ReflectionDetail() {
 
   return (
     <div className="bg-surface min-h-screen">
+      {isDraft && <DraftBanner adminPath="/admin/reflections" />}
       <SEO
         title={title}
         description={stripHtml(safeContent).slice(0, 160) + '...'}

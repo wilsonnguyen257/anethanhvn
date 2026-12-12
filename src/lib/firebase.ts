@@ -57,7 +57,7 @@ if (isConfigured) {
 export { app, auth, db, storage };
 
 // Re-export Firebase Auth functions for direct use
-export { signInWithEmailAndPassword, signOut } from 'firebase/auth';
+export { signInWithEmailAndPassword, signOut, sendPasswordResetEmail } from 'firebase/auth';
 
 // Auth helpers with fallback to local stub when Firebase is not configured
 

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useLanguage } from '../contexts/LanguageContext';
 import SEO from '../components/SEO';
 import { subscribeJson } from '../lib/storage';
@@ -133,14 +134,21 @@ export default function Ministries() {
                     </li>
                   ))}
                 </ul>
+                <Link
+                  to={`/contact?ministry=${encodeURIComponent(t(`ministries.${ministry.key}`))}`}
+                  className="btn btn-outline btn-sm mt-5 w-full justify-center"
+                  aria-label={`${t('ministries.join_this')}: ${t(`ministries.${ministry.key}`)}`}
+                >
+                  {t('ministries.join_this')}
+                </Link>
               </div>
             ))}
           </div>
 
           <div className="text-center mt-10">
-            <a href="mailto:anethanhvn@gmail.com" className="btn btn-primary">
+            <Link to="/contact?topic=join" className="btn btn-primary">
               {t('ministries.get_involved')}
-            </a>
+            </Link>
           </div>
         </div>
       </section>
@@ -193,9 +201,9 @@ export default function Ministries() {
             <a href="tel:0422-400-116" className="btn bg-surface text-slate-900 hover:bg-slate-100">
               {t('ministries.call_us')}
             </a>
-            <a href="mailto:anethanhvn@gmail.com" className="btn border border-white/20 text-surface hover:bg-white/10">
-              {t('ministries.email_us')}
-            </a>
+            <Link to="/contact?topic=join" className="btn border border-white/20 text-surface hover:bg-white/10">
+              {t('ministries.message_us')}
+            </Link>
           </div>
         </div>
       </section>

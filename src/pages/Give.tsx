@@ -1,5 +1,7 @@
 import { useLanguage } from '../contexts/LanguageContext';
 import SEO from '../components/SEO';
+import CopyButton from '../components/CopyButton';
+import { BANK_DETAILS } from '../lib/constants';
 
 // This page intentionally has no "$20 / $50 / $100 → Continue" checkout flow:
 // there is no payment processor wired up behind it, and a button that looks
@@ -45,11 +47,22 @@ export default function Give() {
             <p className="eyebrow">{t('give.bank_transfer')}</p>
             <h3 className="text-lg font-semibold text-slate-900">{t('give.bank_transfer_title')}</h3>
             <p className="text-sm text-slate-600">{t('give.bank_transfer_desc')}</p>
-            <div className="text-sm divide-y divide-slate-200 border-t border-b border-slate-200 mt-1">
-              <div className="flex justify-between py-2.5"><span className="text-slate-600">{t('give.account_name')}</span><span className="font-semibold text-slate-900">—</span></div>
-              <div className="flex justify-between py-2.5"><span className="text-slate-600">{t('give.bsb')}</span><span className="nums-lining font-semibold text-slate-900">—</span></div>
-              <div className="flex justify-between py-2.5"><span className="text-slate-600">{t('give.account_number')}</span><span className="nums-lining font-semibold text-slate-900">—</span></div>
-            </div>
+            <dl className="text-sm divide-y divide-slate-200 border-t border-b border-slate-200 mt-1">
+              {[
+                { label: t('give.account_name'), value: BANK_DETAILS.ACCOUNT_NAME, nums: false },
+                { label: t('give.bsb'), value: BANK_DETAILS.BSB, nums: true },
+                { label: t('give.account_number'), value: BANK_DETAILS.ACCOUNT_NUMBER, nums: true },
+                { label: t('give.reference_label'), value: t('give.reference_text'), nums: false },
+              ].map((row) => (
+                <div key={row.label} className="flex items-center justify-between gap-3 py-2">
+                  <dt className="shrink-0 whitespace-nowrap text-slate-600">{row.label}</dt>
+                  <dd className="flex items-center gap-3 text-right">
+                    <span className={`font-semibold text-slate-900 ${row.nums ? 'nums-lining' : ''}`}>{row.value || '—'}</span>
+                    {row.value && <CopyButton value={row.value} label={row.label} />}
+                  </dd>
+                </div>
+              ))}
+            </dl>
             <p className="text-sm text-slate-600">{t('give.reference_note')}</p>
           </div>
 

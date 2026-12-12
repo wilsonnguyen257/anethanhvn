@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { auth, signInWithEmailAndPassword, onAuthStateChanged, logout, IS_FIREBASE_CONFIGURED, type User } from '../lib/firebase';
+import { auth, signInWithEmailAndPassword, sendPasswordResetEmail, onAuthStateChanged, logout, IS_FIREBASE_CONFIGURED, type User } from '../lib/firebase';
 import { logAuditAction } from '../lib/audit';
 import { useLanguage } from '../contexts/LanguageContext';
 import logo from '../assets/logo.png';
@@ -19,6 +19,8 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
+  const [resetSentTo, setResetSentTo] = useState('');
+  const [resetting, setResetting] = useState(false);
 
   // Get the page user was trying to access, default to /admin
   const from = (location.state as { from?: string })?.from || '/admin';
@@ -46,6 +48,35 @@ export default function Login() {
       setCurrentUser(null);
     } catch (err) {
       console.error('Logout error:', err);
+    }
+  };
+
+  // Sends Firebase's password reset email to the address typed above.
+  const handleForgotPassword = async () => {
+    setError('');
+    setResetSentTo('');
+    const address = email.trim();
+    if (!address) {
+      setError(vi ? 'Nhập email của quý vị ở trên, rồi bấm “Quên mật khẩu?” lần nữa.' : 'Type your email above, then press “Forgot password?” again.');
+      document.getElementById('email')?.focus();
+      return;
+    }
+    if (!auth) return;
+    setResetting(true);
+    try {
+      await sendPasswordResetEmail(auth, address);
+      setResetSentTo(address);
+    } catch (err) {
+      const code = err && typeof err === 'object' && 'code' in err ? (err as { code: string }).code : '';
+      setError(
+        code === 'auth/invalid-email'
+          ? (vi ? 'Địa chỉ email không đúng dạng.' : 'Invalid email address format.')
+          : code === 'auth/too-many-requests'
+            ? (vi ? 'Đã gửi quá nhiều lần. Vui lòng đợi một lúc rồi thử lại.' : 'Too many requests. Please try again later.')
+            : (vi ? 'Không gửi được email. Vui lòng thử lại.' : 'Could not send the email. Please try again.')
+      );
+    } finally {
+      setResetting(false);
     }
   };
 
@@ -181,6 +212,13 @@ export default function Login() {
               {error}
             </div>
           )}
+          {resetSentTo && (
+            <div role="status" className="mb-6 rounded-xl border border-green-200 bg-green-50 p-4 text-base text-green-900">
+              {vi
+                ? <>Nếu <strong className="break-all">{resetSentTo}</strong> có tài khoản, chúng tôi đã gửi email để đặt lại mật khẩu. Xin kiểm tra hộp thư, kể cả thư rác.</>
+                : <>If <strong className="break-all">{resetSentTo}</strong> has an account, we've sent it an email to reset the password. Please check the inbox, including spam.</>}
+            </div>
+          )}
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
@@ -228,6 +266,14 @@ export default function Login() {
                 {showPassword ? (vi ? 'Ẩn' : 'Hide') : (vi ? 'Hiện' : 'Show')}
               </button>
               </div>
+              <button
+                type="button"
+                onClick={() => void handleForgotPassword()}
+                disabled={resetting || loading}
+                className="mt-2 inline-flex items-center min-h-11 -ml-1 px-1 rounded-lg text-[15px] font-semibold text-brand-600 hover:underline underline-offset-4"
+              >
+                {resetting ? (vi ? 'Đang gửi...' : 'Sending...') : (vi ? 'Quên mật khẩu?' : 'Forgot password?')}
+              </button>
             </div>
 
             <button type="submit" disabled={loading} className="btn btn-primary w-full">

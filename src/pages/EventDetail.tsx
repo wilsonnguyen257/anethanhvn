@@ -5,6 +5,8 @@ import type { Event } from '../types/content';
 import { subscribeJson } from '../lib/storage';
 import EventCountdown from '../components/EventCountdown';
 import { useLanguage } from '../contexts/LanguageContext';
+import { useSignedIn } from '../lib/useSignedIn';
+import DraftBanner from '../components/DraftBanner';
 import { hasEventPassed, parseEventDate, parseEventTime, MELBOURNE_TIMEZONE } from '../lib/timezone';
 import { sanitizeRichHtml } from '../lib/sanitizeHtml';
 import { buildEventJsonLd, SITE_URL } from '../lib/seo';
@@ -47,12 +49,18 @@ export default function EventDetail() {
   const [event, setEvent] = useState<Event | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
+  const signedIn = useSignedIn();
 
   useEffect(() => {
     const unsub = subscribeJson<Event[]>(
       'events',
       (eventsData) => {
-        const foundEvent = (eventsData || []).find((e) => e.id === id);
+        const match = (eventsData || []).find((e) => e.id === id);
+        const status = match?.status || 'published';
+        // A draft is only shown to a signed-in admin, as a preview, so wait
+        // until we know who is looking. Archived events are not shown.
+        if (match && status === 'draft' && signedIn === null) return;
+        const foundEvent = match && (status === 'published' || (status === 'draft' && signedIn)) ? match : undefined;
         if (foundEvent) {
           setEvent({
             id: foundEvent.id,
@@ -81,7 +89,7 @@ export default function EventDetail() {
       }
     );
     return () => unsub();
-  }, [id]);
+  }, [id, signedIn]);
 
   if (loading) {
     return (
@@ -136,6 +144,7 @@ export default function EventDetail() {
 
   return (
     <div className="bg-surface min-h-screen">
+      {event.status === 'draft' && <DraftBanner adminPath="/admin/events" />}
       <SEO
         title={eventName}
         description={eventName + ' - ' + formattedDate}
@@ -265,7 +274,7 @@ export default function EventDetail() {
                 <p className="eyebrow">{t('events.details')}</p>
                 {!isPast && (
                   <Link to={`/contact?event=${encodeURIComponent(eventName)}`} className="btn btn-primary w-full justify-center">
-                    {t('events.view_details')}
+                    {t('events.register_ask')}
                   </Link>
                 )}
                 <a
