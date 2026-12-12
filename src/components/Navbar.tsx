@@ -55,7 +55,7 @@ export default function Navbar() {
       key={to}
       to={to}
       className={({ isActive }) =>
-        `inline-flex items-center min-h-11 rounded-full px-3.5 text-base font-semibold transition-colors duration-200 ${
+        `inline-flex items-center min-h-11 rounded-full px-3.5 text-base font-semibold whitespace-nowrap transition-colors duration-200 ${
           isActive
             ? "bg-brand-50 text-brand-700"
             : "text-slate-800 hover:bg-slate-100 hover:text-slate-900"
@@ -77,7 +77,7 @@ export default function Navbar() {
           lang={lang}
           aria-pressed={language === lang}
           onClick={() => setLanguage(lang)}
-          className={`min-h-10 rounded-[10px] px-3 text-[15px] font-semibold transition-colors duration-200 ${
+          className={`min-h-10 rounded-[10px] px-3 text-[15px] font-semibold whitespace-nowrap transition-colors duration-200 ${
             language === lang ? "bg-brand-600 text-white" : "text-slate-800 hover:text-brand-600"
           }`}
         >
@@ -130,32 +130,48 @@ export default function Navbar() {
       >
         {t('common.skip_to_content')}
       </a>
-      <div className="container-xl flex h-[72px] items-center gap-2">
-        <Link to="/" className="flex items-center gap-2.5 h-full min-w-0 mr-auto">
-          <img src={logo} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
-          <span className="hidden min-[400px]:inline font-serif font-bold text-slate-900 text-xl" aria-hidden="true">Anê Thành</span>
-          <span className="sr-only">{t('nav.logo_alt')}</span>
-        </Link>
-
-        <nav aria-label={t('nav.menu')} className="hidden items-center gap-1 xl:flex">
-          {links.map((link) => desktopItem(link.to, t(link.key)))}
-
-          {IS_FIREBASE_CONFIGURED && user && desktopItem('/admin', 'Admin')}
-
-          <div className="ml-3 pl-4 border-l border-slate-200">{languageToggle}</div>
-
-          {IS_FIREBASE_CONFIGURED && user && (
+      {/* Signed in: a thin bar above the public header with the way into
+          the admin area and Sign out. It keeps these two out of the main
+          menu, which has no room for them on a laptop (labels wrapped onto
+          two lines), and keeps the menu exactly as visitors see it. */}
+      {IS_FIREBASE_CONFIGURED && user && (
+        <div className="bg-brand-700 text-white">
+          <div className="container-xl flex min-h-11 items-center gap-2 text-[15px]">
+            <span className="hidden sm:inline truncate text-white/90">
+              {t('nav.signed_in_as')} <span className="font-semibold text-white">{user.email}</span>
+            </span>
+            <Link
+              to="/admin"
+              className="inline-flex items-center gap-2 min-h-11 rounded-lg px-2 font-semibold whitespace-nowrap hover:underline underline-offset-4 sm:ml-auto"
+            >
+              <Icon name="dashboard" className="w-5 h-5 max-[359px]:hidden" />
+              {t('nav.admin')}
+            </Link>
             <button
               type="button"
               onClick={() => void logout()}
-              className="min-h-11 rounded-xl px-3 text-[15px] font-semibold text-slate-800 transition-colors duration-200 hover:text-red-600"
+              className="ml-auto sm:ml-0 inline-flex items-center gap-2 min-h-11 rounded-lg px-2 font-semibold whitespace-nowrap hover:underline underline-offset-4"
             >
+              <Icon name="logout" className="w-5 h-5 max-[359px]:hidden" />
               {t('nav.sign_out')}
             </button>
-          )}
+          </div>
+        </div>
+      )}
+      <div className="container-xl flex h-[72px] items-center gap-2">
+        <Link to="/" className="flex items-center gap-2.5 h-full min-w-0 mr-auto">
+          <img src={logo} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
+          <span className="hidden min-[400px]:inline font-serif font-bold text-slate-900 text-xl whitespace-nowrap" aria-hidden="true">Anê Thành</span>
+          <span className="sr-only">{t('nav.logo_alt')}</span>
+        </Link>
+
+        <nav aria-label={t('nav.menu')} className="hidden shrink-0 items-center gap-1 xl:flex">
+          {links.map((link) => desktopItem(link.to, t(link.key)))}
+
+          <div className="ml-3 pl-4 border-l border-slate-200">{languageToggle}</div>
 
           {/* Give — the one accent (gold) button on the site, and only ever this one. */}
-          <NavLink to="/give" className="btn-give ml-3 inline-flex items-center min-h-11 rounded-xl px-5 text-base font-semibold">
+          <NavLink to="/give" className="btn-give ml-3 inline-flex items-center min-h-11 rounded-xl px-5 text-base font-semibold whitespace-nowrap">
             {t('nav.give')}
           </NavLink>
         </nav>
@@ -184,7 +200,6 @@ export default function Navbar() {
             <ul className="space-y-1">
               {mobileItem('/', t('nav.home'), 'home', true)}
               {links.map((l) => mobileItem(l.to, t(l.key), l.icon))}
-              {IS_FIREBASE_CONFIGURED && user && mobileItem('/admin', 'Admin', 'about')}
             </ul>
 
             {/* The two things people most often come to do, as full-width buttons. */}
@@ -199,15 +214,6 @@ export default function Navbar() {
               </a>
             </div>
 
-            {IS_FIREBASE_CONFIGURED && user && (
-              <button
-                type="button"
-                onClick={() => void logout()}
-                className="mt-3 w-full min-h-12 text-left px-3 rounded-xl text-base font-semibold text-slate-800 hover:bg-red-50 hover:text-red-700 transition-colors"
-              >
-                {t('nav.sign_out')}
-              </button>
-            )}
           </nav>
         </div>
       )}
