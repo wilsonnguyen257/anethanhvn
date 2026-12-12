@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useLanguage } from '../contexts/LanguageContext';
 import SEO from '../components/SEO';
+import Icon from '../components/Icon';
 import { CHURCH_INFO } from '../lib/constants';
 import { submitMessage } from '../lib/messages';
 
@@ -146,7 +147,7 @@ export default function Contact() {
         <div className="container-xl">
           <div className="max-w-4xl mx-auto grid gap-6 md:grid-cols-[1.1fr_1fr] items-start">
             <div className="card">
-              <p className="eyebrow mb-4">{t('contact.send_message')}</p>
+              <h2 className="eyebrow mb-4">{t('contact.send_message')}</h2>
               {sent ? (
                 <div role="status" className="flex flex-col items-center text-center gap-3 py-8">
                   <span className="w-12 h-12 rounded-full bg-green-100 text-green-700 flex items-center justify-center"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="h-6 w-6"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></span>
@@ -237,12 +238,19 @@ export default function Contact() {
 
             <div className="flex flex-col gap-6">
               <div className="card flex flex-col gap-2">
-                <p className="eyebrow">{t('contact.address')}</p>
-                <p className="text-sm text-slate-600 leading-relaxed">{CHURCH_INFO.ADDRESS}</p>
-                <p className="text-sm text-slate-600 nums-lining">{t('home.sunday')} {CHURCH_INFO.MASS_RANGE[language]}</p>
-                <div className="flex flex-col gap-1 mt-3 pt-3 border-t border-slate-200">
-                  <a href={`tel:${CHURCH_INFO.PHONE}`} className="text-sm font-semibold text-brand-600 hover:underline">{CHURCH_INFO.PHONE}</a>
-                  <a href={`mailto:${CHURCH_INFO.EMAIL}`} className="text-sm font-semibold text-brand-600 hover:underline break-all">{CHURCH_INFO.EMAIL}</a>
+                <h2 className="eyebrow">{t('contact.address')}</h2>
+                <p className="text-slate-700 leading-relaxed">{CHURCH_INFO.ADDRESS}</p>
+                <p className="text-slate-700 nums-lining">{t('home.sunday')} {CHURCH_INFO.MASS_RANGE[language]}</p>
+                {/* Full-height rows with an icon: easy to tap, easy to tell apart. */}
+                <div className="flex flex-col mt-3 pt-2 border-t border-slate-200">
+                  <a href={`tel:${CHURCH_INFO.PHONE}`} className="inline-flex items-center gap-3 min-h-11 font-semibold text-brand-600 hover:underline nums-lining">
+                    <Icon name="phone" className="w-5 h-5 shrink-0" />
+                    {CHURCH_INFO.PHONE}
+                  </a>
+                  <a href={`mailto:${CHURCH_INFO.EMAIL}`} className="inline-flex items-center gap-3 min-h-11 font-semibold text-brand-600 hover:underline break-all">
+                    <Icon name="contact" className="w-5 h-5 shrink-0" />
+                    {CHURCH_INFO.EMAIL}
+                  </a>
                 </div>
                 <a
                   href={CHURCH_INFO.MAPS_LINK}
@@ -257,7 +265,7 @@ export default function Contact() {
               <div className="rounded-2xl overflow-hidden border border-slate-200 h-[260px]">
                 <iframe
                   src={CHURCH_INFO.MAPS_EMBED_URL}
-                  title="Church location"
+                  title={t('home.venue')}
                   className="w-full h-full"
                   style={{ border: 0 }}
                   loading="lazy"
@@ -266,18 +274,19 @@ export default function Contact() {
               </div>
 
               <div className="card">
-                <h3 className="text-base font-semibold text-slate-900 mb-4">{t('contact.connect_with_us')}</h3>
+                <h2 className="eyebrow mb-4">{t('contact.connect_with_us')}</h2>
                 <div className="flex gap-2">
+                  {/* A labelled button, not a 36px bare icon. */}
                   <a
                     href={CHURCH_INFO.FACEBOOK_URL}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-9 h-9 rounded-full bg-surface border border-slate-200 flex items-center justify-center text-slate-600 hover:text-brand-600 hover:border-brand-200 transition-colors"
-                    aria-label="Facebook"
+                    className="btn btn-outline btn-sm"
                   >
-                    <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                    <svg aria-hidden="true" className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
                       <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
                     </svg>
+                    Facebook
                   </a>
                 </div>
               </div>

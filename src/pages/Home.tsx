@@ -8,6 +8,7 @@ import { getMelbourneNow, hasEventPassed, parseEventDate } from '../lib/timezone
 import { db } from '../lib/firebase';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { CHURCH_INFO } from '../lib/constants';
+import { formatEventTime, htmlToText, shortLocation, splitReadings } from '../lib/format';
 import { nextMassSunday, SEASON_NAME } from '../lib/liturgical';
 import Icon, { type IconName } from '../components/Icon';
 
@@ -29,22 +30,11 @@ type Reflection = {
   author?: string;
 };
 
-// Helper function to strip HTML tags for preview text
-const stripHtml = (html: string): string => {
-  const tmp = document.createElement('div');
-  tmp.innerHTML = html;
-  return tmp.textContent || tmp.innerText || '';
-};
 
 // Letters that only occur in Vietnamese (not in French/Spanish loanwords).
 const VIETNAMESE_ONLY = /[ăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i;
 const isRealEnglish = (en: string | undefined, vi: string | undefined) =>
-  !!en?.trim() && en.trim() !== vi?.trim() && !VIETNAMESE_ONLY.test(stripHtml(en));
-
-// Posts often open with the Sunday's readings ("Is 55,6-9; Pl 1,20c-24,27a;
-// Mt 20,1-16a"). Split them off so the teaser starts with prose and the
-// readings get their own line.
-const READINGS = /^((?:\d\s?)?[A-ZĐ][\p{L}]{0,3}\.?\s\d+[,:][\d\w,.:\-–]+;?\s*)+/u;
+  !!en?.trim() && en.trim() !== vi?.trim() && !VIETNAMESE_ONLY.test(htmlToText(en));
 
 // The site's sections again, as large labelled cards: for visitors who'd
 // rather tap a picture and a sentence than find a word in a menu bar.
@@ -210,16 +200,18 @@ const Home: React.FC = () => {
   const reflectionTitle = reflection ? reflection.title[language] : '';
   const { readings, excerpt } = useMemo(() => {
     if (!reflection) return { readings: '', excerpt: '' };
-    let text = stripHtml(reflection.content[language]).trim();
+    let text = htmlToText(reflection.content[language]);
     // Many posts open with a header line that repeats their own title
-    // ("Chia Sẻ Lời Chúa. Chúa Nhật XXV Thường Niên. …") — skip past it.
-    const bareTitle = reflectionTitle.replace(/\s+[ABC]$/, '');
-    const at = bareTitle ? text.indexOf(bareTitle) : -1;
-    if (at >= 0 && at < 120) text = text.slice(at + bareTitle.length).replace(/^[\s.:–-]+/, '');
-    const match = text.match(READINGS);
-    return match
-      ? { readings: match[0].trim().replace(/;$/, '').split(/;\s*/).join(' · '), excerpt: text.slice(match[0].length).trim() }
-      : { readings: '', excerpt: text };
+    // ("Chia Sẻ Lời Chúa. Chúa Nhật XXV Thường Niên. …") — skip past it,
+    // with its year letter ("… Năm B") when the post repeats that too.
+    for (const head of [reflectionTitle, reflectionTitle.replace(/\s+[ABC]$/, '')]) {
+      const at = head ? text.indexOf(head) : -1;
+      if (at >= 0 && at < 120) {
+        text = text.slice(at + head.length).replace(/^[\s.:–-]+/, '');
+        break;
+      }
+    }
+    return splitReadings(text);
   }, [reflection, reflectionTitle, language]);
 
   const loadError = (
@@ -416,12 +408,12 @@ const Home: React.FC = () => {
                   <Link to={reflection.id ? `/reflections/${reflection.id}` : '/reflections'} className="link inline-flex items-center min-h-11 font-semibold">
                     {t('home.read_more')} <span aria-hidden="true" className="ml-1">→</span>
                   </Link>
-                  <Link to="/reflections" className="link inline-flex items-center min-h-11 text-slate-900">
-                    {t('home.view_all_gospel')}
+                  <Link to="/reflections" className="link inline-flex items-center min-h-11 font-semibold">
+                    {t('home.view_all_gospel')} <span aria-hidden="true" className="ml-1">→</span>
                   </Link>
                 </div>
                 {!reflectionCurrent && (
-                  <p className="mt-4 border-t border-slate-200 pt-4 text-slate-900" lang={language}>{t('home.reflection_coming')}</p>
+                  <p className="mt-4 border-t border-slate-200 pt-4 text-slate-700" lang={language}>{t('home.reflection_coming')}</p>
                 )}
               </article>
             ) : (
@@ -455,18 +447,18 @@ const Home: React.FC = () => {
                   <li key={event.id} className="border-t border-slate-200">
                     <Link
                       to={`/events/${event.id}`}
-                      className="grid grid-cols-[4.5rem_1fr] sm:grid-cols-[6rem_1fr] gap-x-5 py-5 group"
+                      className="grid grid-cols-[5.5rem_1fr] sm:grid-cols-[6rem_1fr] gap-x-4 sm:gap-x-5 py-5 group"
                     >
                       <time dateTime={event.date} className="nums-lining leading-tight">
                         <span className="block text-sm text-slate-600">{date.toLocaleDateString(locale, { weekday: 'short' })}</span>
-                        <span className="block text-lg font-semibold text-slate-900">{date.toLocaleDateString(locale, { day: 'numeric', month: 'short' })}</span>
+                        <span className="block text-lg font-semibold text-slate-900 whitespace-nowrap">{date.toLocaleDateString(locale, { day: 'numeric', month: 'short' })}</span>
                       </time>
                       <div className="min-w-0">
-                        <p className="text-[19px] font-semibold text-slate-900 leading-snug line-clamp-2 group-hover:text-brand-600 transition-colors">
+                        <p className="text-[19px] font-semibold text-slate-900 leading-snug line-clamp-2 text-balance group-hover:text-brand-600 transition-colors">
                           {event.name[language]}
                         </p>
                         <p className="mt-1 text-sm text-slate-600 nums-lining">
-                          {[event.time, event.location].filter(Boolean).join(' · ')}
+                          {[formatEventTime(event.time, language), shortLocation(event.location, t('home.venue'))].filter(Boolean).join(' · ')}
                         </p>
                       </div>
                     </Link>

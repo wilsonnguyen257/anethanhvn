@@ -223,6 +223,10 @@ These come from the UI/UX Pro Max skill's priority rules (accessibility, touch, 
 - **A button says where it goes.** The event page's main button is "Ghi danh / Hỏi về sự kiện này", not "Xem thêm": the visitor is already reading the details.
 - **Copy, don't retype.** Numbers people paste elsewhere (BSB, account number, transfer reference) have a "Sao chép" button beside them that says "Đã chép" for two seconds. A value not filled in yet shows "—" and no button; bank details live in `BANK_DETAILS` in `lib/constants.ts`.
 - **Addressing the visitor:** "quý vị", not "bạn" ("các bạn trẻ", the young people, is fine).
+- **Times and places read as spoken.** Event times show as "5 giờ chiều" / "10 giờ 30 sáng" in Vietnamese and "5:00 pm" in English (`formatEventTime`). In lists, the church's own address shortens to the venue name (`shortLocation`); the full address is on the event page. Both live in `lib/format.ts`.
+- **Previews are plain text.** Excerpts come from `htmlToText`, so a paragraph break becomes a space instead of gluing two words together, and they never start by repeating the title above them (`withoutLeadingTitle`).
+- **Social links are ordinary outline buttons** with the network's name beside its icon ("Facebook", "YouTube"), never in the network's brand colour: a second loud colour competes with the page's one real action.
+- **No file names on show.** Photo names appear without their file ending ("Lễ Giáng Sinh", not "Lễ Giáng Sinh.webp"), on the public gallery and in admin alike (`photoName`).
 
 ## Layout
 
@@ -283,6 +287,7 @@ The people who update the site are parish volunteers, often on a phone, often no
 - **Feedback.** Every save, archive, restore, upload and delete ends with a short toast in the admin's language. Busy buttons show a spinner and say what they are doing ("Đang lưu...").
 - **Nothing on hover only.** Every action is visible without a mouse; a phone has no hover.
 - **Empty states.** Say what is missing and offer the next step as a button ("Chưa có sự kiện nào" + "Thêm sự kiện"). A search with no results offers "Xóa tìm kiếm".
+- **A failed load says so.** When a list cannot be read, say "Không tải được…" with a "Tải lại trang" button, and show "—" instead of a count. Never fall back to the empty state: "Không có tin nhắn nào" after a failed read tells a volunteer there is nothing to answer.
 
 ## Do's and Don'ts
 
