@@ -5,13 +5,15 @@ description: Vietnamese Catholic parish website (Cộng Đoàn Công Giáo Việ
 
 colors:
   primary: "#0D324D"
-  secondary: "#61656C"
-  tertiary: "#7F5A83"
-  neutral: "#ECEDEF"
-  surface: "#F6F7F8"
-  on-surface: "#020202"
-  border: "#D7D9DC"
-  subtle: "#DCC2E0"
+  secondary: "#5E5A52"
+  tertiary: "#8A5F14"
+  neutral: "#F3EFE8"
+  surface: "#FAF8F4"
+  card: "#FFFFFF"
+  on-surface: "#1C1A17"
+  border: "#E3DDD2"
+  field-border: "#857E72"
+  subtle: "#F3E6C8"
   success: "#3F6144"
   error: "#874A34"
 
@@ -37,28 +39,28 @@ typography:
     fontFamily: "Be Vietnam Pro"
     fontSize: 19px
     fontWeight: 400
-    lineHeight: 1.65
+    lineHeight: 1.6
   body-md:
     fontFamily: "Be Vietnam Pro"
-    fontSize: 16px
+    fontSize: 17px
     fontWeight: 400
-    lineHeight: 1.6
+    lineHeight: 1.65
   body-sm:
     fontFamily: "Be Vietnam Pro"
-    fontSize: 14px
+    fontSize: 15px
     fontWeight: 400
     lineHeight: 1.55
   nav-link:
     fontFamily: "Be Vietnam Pro"
-    fontSize: 15px
+    fontSize: 16px
     fontWeight: 600
     lineHeight: 1.4
   label-caps:
     fontFamily: "Be Vietnam Pro"
-    fontSize: 12px
+    fontSize: 13px
     fontWeight: 600
     lineHeight: 1.3
-    letterSpacing: 0.10em
+    letterSpacing: 0.08em
 
 rounded:
   none: 0px
@@ -95,42 +97,45 @@ components:
     height: 48px
   button-primary:
     backgroundColor: "{colors.primary}"
-    textColor: "{colors.surface}"
+    textColor: "{colors.card}"
     typography: "{typography.nav-link}"
     rounded: "{rounded.md}"
     padding: "{spacing.md}"
+    height: 48px
   button-primary-hover:
     backgroundColor: "#0A2740"
-    textColor: "{colors.surface}"
+    textColor: "{colors.card}"
   button-secondary:
-    backgroundColor: "{colors.surface}"
+    backgroundColor: "{colors.card}"
     textColor: "{colors.primary}"
     typography: "{typography.nav-link}"
     rounded: "{rounded.md}"
     padding: "{spacing.md}"
+    height: 48px
   button-give:
     backgroundColor: "{colors.tertiary}"
-    textColor: "{colors.surface}"
+    textColor: "{colors.card}"
     typography: "{typography.nav-link}"
     rounded: "{rounded.md}"
     padding: "{spacing.md}"
+    height: 48px
   button-give-hover:
-    backgroundColor: "#6A4A6E"
-    textColor: "{colors.surface}"
+    backgroundColor: "#74500F"
+    textColor: "{colors.card}"
   nav-link-active:
-    backgroundColor: "{colors.surface}"
-    textColor: "{colors.primary}"
+    backgroundColor: "#EFF4F7"
+    textColor: "#0A2740"
     typography: "{typography.nav-link}"
     rounded: "{rounded.full}"
     padding: "{spacing.sm}"
   card:
-    backgroundColor: "{colors.neutral}"
+    backgroundColor: "{colors.card}"
     textColor: "{colors.on-surface}"
     typography: "{typography.body-md}"
     rounded: "{rounded.lg}"
     padding: "{spacing.lg}"
   input:
-    backgroundColor: "{colors.surface}"
+    backgroundColor: "{colors.card}"
     textColor: "{colors.on-surface}"
     typography: "{typography.body-md}"
     rounded: "{rounded.sm}"
@@ -152,9 +157,9 @@ components:
     rounded: "{rounded.full}"
     padding: "{spacing.xs}"
   icon-roundel:
-    backgroundColor: "{colors.neutral}"
+    backgroundColor: "{colors.card}"
     rounded: "{rounded.full}"
-    size: 36px
+    size: 44px
   footer:
     backgroundColor: "{colors.neutral}"
     textColor: "{colors.secondary}"
@@ -168,23 +173,25 @@ components:
 
 This is a parish website: read by grandparents checking Mass times on a phone, by ban mục vụ (parish council) volunteers logging in from a shared laptop to post an event, and by a teenager searching last Sunday's gospel reflection between classes. Vietnamese is the default language, English a toggle away, and every typeface decision downstream of that has to survive full Vietnamese diacritics (ẳ, ữ, ộ, ế) — not just render them, but hold their proportions and weight the way they would in print.
 
-The direction is a cool, quiet palette built from five sourced colors — Black, Deep Space Blue, Dusty Lavender, Dusty Mauve, and Cool Steel — replacing the earlier warm Vietnamese Heritage (sơn mài red / temple gold) treatment. The structural discipline that direction established stays: flat surfaces, one accent with one job, a hierarchical radius scale, generous density. What changes is the temperature — ink-dark blue in place of lacquer red, a muted dusty violet in place of temple gold, cool steel-tinted paper in place of warm rice paper. The button shape, the heading voice, and the "one accent, one job" rule are unchanged; only the hues and the story behind them are new.
+The direction is **easy to read and easy to use**, on a warm, quiet palette: Deep Space Blue ink-dark on warm paper, white cards, and a single liturgical gold accent. It replaced a cool steel-and-lavender treatment (v2), which itself replaced a warm Vietnamese Heritage (sơn mài red / temple gold) palette. The UI/UX Pro Max design data for church sites asks for "warm gold + deep blue + white", service times first and nothing hidden; v3 follows that while keeping v2's structural discipline: flat surfaces, one accent with one job, a hierarchical radius scale, generous density.
 
-What this direction gives up, deliberately: **warmth**. The earlier palette was explicitly sourced from Vietnamese lacquerware and communal iconography; this one is not — it's a considered, contemporary cool palette without that specific cultural narrative attached. That's a real trade worth naming, not something to paper over with a retrofitted backstory. It also gives up density: this is still an unhurried register, not a dashboard one, so the admin screens should feel like a calmer version of the public site rather than a bare utility panel bolted on the side (the two must never diverge again — see Do's and Don'ts).
+What changed in v3 is aimed at the readership above, many of them older and on phones: every text size went up one step (body 17px, nothing under 13px), every button is at least 48px tall, the phone header carries a one-tap language switch and a *labelled* Menu button, the phone menu is large rows with an icon beside each word, and the homepage repeats the menu as six big shortcut cards. See **Ease of use** below; those rules outrank taste calls elsewhere in this file.
+
+What this direction gives up, deliberately: some of v2's restraint. White cards and gold are warmer and a little louder than steel and lavender; it's still an unhurried register, not a dashboard one, so the admin screens should feel like a calmer version of the public site rather than a bare utility panel bolted on the side (the two must never diverge again — see Do's and Don'ts).
 
 ## Colors
 
-The palette is a fixed, given set of five colors — Black, Deep Space Blue, Dusty Lavender, Dusty Mauve, Cool Steel — plus tints and shades derived from them to cover the roles the five alone don't reach (light page/card backgrounds, hairline borders, and the success/error feedback states, neither of which appears in the source five). Every derived ramp holds the anchor color's hue constant and only moves lightness/saturation, so each family still reads as one pigment rather than an arbitrary gradient.
+Every derived ramp holds its anchor's hue constant and only moves lightness, so each family reads as one pigment. Tailwind's own `slate` scale is remapped to the warm neutrals, so `text-slate-*`, `bg-slate-*` and `border-slate-*` everywhere in the app follow this palette with no class changes.
 
-- **Primary (#0D324D — Deep Space Blue):** carries every primary interaction: links, primary buttons, the active nav state, focus rings. 12.4:1 against the page surface — enormous headroom, which is why it never needs a second, lighter "link blue"-style variant. One blue does the whole job.
-- **Tertiary (#7F5A83 — Dusty Lavender):** the accent, and it has exactly one job: the Give/donate action and liturgical-season highlight badges. It appears nowhere else — not on headings, not on generic tags — because an accent that's everywhere stops reading as an accent and starts reading as "the site's purple." Dusty Mauve (#A188A6, the fifth sourced color) sits one step lighter in the same ramp (`accent-300`) — used only for hover/press states on accent-colored chips and borders, never standing in for the accent itself.
-- **Secondary (#61656C):** a cool, desaturated mid-gray derived from Cool Steel, one step up from the darkest neutral. Used only for metadata: dates, authorship, footer copy. About 5.0:1 on the card surface — recessive without disappearing.
-- **Neutral (#ECEDEF) and Surface (#F6F7F8):** two cool off-whites a half-step apart, both derived from Cool Steel (#9DA2AB, which itself sits mid-ramp as `slate-400`). Surface is the page ground, Neutral is the half-step-deeper stock used for cards, the footer, and the admin sidebar. Neither is pure white — there is no `#FFFFFF` anywhere in this system.
-- **On-surface (#020202 — Black):** all body text and headings sit in this color. About 19.5:1 against the page surface — maximal headroom, deliberate for a readership that skews older.
-- **Border (#D7D9DC):** a light Cool-Steel tint, used exclusively as the fill of the 1px `divider` component — hairlines separate, they don't enclose.
-- **Subtle (#DCC2E0):** a light tint off the accent ramp, used only as the fill behind `badge-season` chips — never as a background of its own.
-- **Success (#3F6144):** a dusty sage, invented to sit alongside the given five rather than importing stock `#22C55E` — it's desaturated and cool enough to belong in this family instead of reading as a generic UI green. Confirmation states only (RSVP received, message sent).
-- **Error (#874A34):** a dusty terracotta, likewise invented — warm enough to be unmistakably distinct from the primary blue and the lavender accent at a glance, but still muted enough to belong in this palette rather than reading as a stock red alert. About 6.4:1 on the surface color.
+- **Primary (#0D324D — Deep Space Blue):** every primary interaction: links, primary buttons, the active nav state, focus rings. 12.5:1 on the paper, so it never needs a lighter "link blue". One blue does the whole job.
+- **Tertiary (#8A5F14 — liturgical gold):** the accent, with exactly three jobs: the Ủng hộ (Give) button, `badge-season` chips (as its light tint #F3E6C8) and the one `divider-signature` rule per page. White text on it is 5.6:1. It appears nowhere else: not on headings, not on generic tags. A lighter gold (#E8C26B, `accent-300`) exists only for text on the dark blue (7.8:1), never on paper.
+- **Secondary (#5E5A52):** warm grey for metadata — dates, authorship, footer copy. 6.5:1 on paper. **This is the lightest grey allowed for text.** `slate-500` (#857E72, 3.8:1) and lighter are for icons, borders and decoration only.
+- **Surface (#FAF8F4), Neutral (#F3EFE8) and Card (#FFFFFF):** warm paper is the page ground; neutral is the half-step-deeper band used for the footer, the admin sidebar and alternating page sections; white is for cards and form fields, so a card or a place to type stands off the page.
+- **On-surface (#1C1A17):** warm ink for all body text and headings. 16:1 on paper.
+- **Border (#E3DDD2):** hairlines that separate; never the only edge of something you can type in.
+- **Field border (#857E72):** form fields get a 3:1 edge (WCAG 1.4.11), enforced in `index.css` over the hairline utilities, so every input in the app, admin included, is visibly a box.
+- **Subtle (#F3E6C8):** the gold tint behind `badge-season` chips only.
+- **Success (#3F6144)** and **Error (#874A34):** dusty sage and dusty terracotta, unchanged from v2, both above 6:1 on paper and white.
 
 ## Typography
 
@@ -196,7 +203,21 @@ Two faces, split by classification, both already vetted for full Vietnamese diac
 
 **Before adopting any third face for a future section** (e.g. a numerals face for event countdowns), test it against `ẳ ữ ộ ế Đ` at the target size and weight. A face that looks fine in the Latin alphabet can still clip diacritic marks or misalign tone marks in Vietnamese — this has already been the deciding factor once (Be Vietnam Pro over the system sans stack) and should stay the standing test.
 
-The scale runs on roughly a 1.35 editorial ratio from 56px down to 12px, hand-broken so `display` and `headline-lg` sit clearly apart rather than one ratio-step from each other. Tracking is optical: −0.02em at display, neutral through body, +0.10em on the uppercase `label-caps` level. Line height moves inversely with size, 1.05 at display to 1.65 at `body-lg`.
+The scale runs on roughly a 1.35 editorial ratio from 56px down to 13px. It was raised one step in v3 by overriding Tailwind's `xs`/`sm`/`base`/`lg`/`xl` sizes (13/15/17/19/21px), so every existing `text-sm` and `text-xs` grew with it, hand-broken so `display` and `headline-lg` sit clearly apart rather than one ratio-step from each other. Tracking is optical: −0.02em at display, neutral through body, +0.10em on the uppercase `label-caps` level. Line height moves inversely with size, 1.05 at display to 1.65 at `body-lg`.
+
+## Ease of use
+
+These come from the UI/UX Pro Max skill's priority rules (accessibility, touch, readable type, navigation) applied to this readership. They outrank taste calls elsewhere in this file.
+
+- **Text:** body 17px; nothing smaller than 13px, and 13px only for uppercase labels and chips. A page's introduction under its title uses `.page-lede` (19px, full ink), never grey.
+- **Grey:** no text lighter than `slate-600` (#5E5A52).
+- **Targets:** buttons at least 48px tall (`.btn`); every other link or control at least 44px (`min-h-11`), or 24px with spacing for inline links in running text.
+- **Phones:** primary actions stack as full-width buttons, one per row.
+- **Language:** switching is one tap from any page. Desktop shows the two-segment toggle; phones show a single button naming the *other* language in that language ("English" / "Tiếng Việt").
+- **Menu:** the phone menu button says "Menu" / "Đóng" beside its icon. The menu lists Trang chủ first, one 56px row per page with an icon beside the word, then full-width Ủng hộ and call buttons. It closes on Escape and on navigation.
+- **Icons:** always beside a word, never instead of one (except universally known controls, which still carry an accessible name). One icon set, `components/Icon.tsx`, so a page has the same picture in the menu, the homepage cards and the footer.
+- **Way back:** detail pages open with a blue "← back to list" link; the logo always goes home, and Trang chủ is in the phone menu for people who don't know that.
+- **Homepage:** after this Sunday's Mass, "Quý vị muốn tìm gì?" repeats the site's sections as six large cards, each with an icon, the page name and one sentence on what's there.
 
 ## Layout
 
@@ -204,13 +225,13 @@ The site stays on the existing 4px-based spacing scale and the existing `max-w-7
 
 Reflection and gospel-reading content is capped at **~68 characters** measure — it is read start to finish, often at length, and the current uncapped prose width in `ReflectionDetail` should be fixed to this cap.
 
-One signature layout device: a **2px vertical accent rule** (`divider-signature`, 48px tall, centered, in the Dusty Lavender accent color) marking a major transition — between the hero and the events strip on the homepage, for instance. It is used at most once per page. Sprinkled more often than that it stops being a landmark and becomes wallpaper.
+One signature layout device: a **2px vertical accent rule** (`divider-signature`, 48px tall, centered, in the gold accent color) marking a major transition — between the hero and the events strip on the homepage, for instance. It is used at most once per page. Sprinkled more often than that it stops being a landmark and becomes wallpaper.
 
 Density stays even and generous throughout the public site — this is not a dashboard and never wants to feel like one. The admin dashboard is the one place a **denser** rhythm (tighter `spacing.sm` row padding in data tables) is appropriate, and even there it should sit on the same color and type tokens as the public site, not fall back to unstyled defaults.
 
 ## Elevation & Depth
 
-The interface is flat by default: cards and buttons carry **no resting shadow**, only a 1px `border`-colored hairline. This was already the right instinct in the existing codebase and stays. What changes is that the on-hover shadow (previously neutral black at low opacity) is now tinted from `on-surface` — `rgba(30, 26, 24, 0.08)` rather than `rgba(0, 0, 0, 0.06)` — so that even a shadow reads as ink, not as generic UI chrome.
+The interface is flat by default: cards and buttons carry **no resting shadow**, only a 1px `border`-colored hairline. Cards that are links add a soft ink-tinted shadow (`rgba(28, 26, 23, 0.08)`) and a blue border on hover, so even a shadow reads as ink, not generic UI chrome.
 
 Elevation is reserved for things that are genuinely floating above the page: the gallery lightbox, dropdown menus, and toast confirmations get a real shadow (two layers — a tight dark one and a wider soft one, both ink-tinted) because they are actually above other content. A static card is not, and should not borrow their shadow to look important.
 
@@ -218,7 +239,7 @@ Elevation is reserved for things that are genuinely floating above the page: the
 
 ## Shapes
 
-Radius is **hierarchical, and this is the biggest structural break from the previous system**: buttons are no longer full pills. The pill (`rounded.full`) is reserved for a specific class of object — avatars, the logo mark, social icon roundels (`icon-roundel`), and pill-shaped status chips (`badge-season`, `badge-success`) — echoing the circular moon-gates and gongs of Vietnamese temple architecture, where a true circle marks something as a distinct, symbolic object rather than a generic container.
+Radius is **hierarchical, and this is the biggest structural break from the previous system**: buttons are no longer full pills. The pill (`rounded.full`) is reserved for a specific class of object — avatars, the logo mark, social icon roundels (`icon-roundel`), and pill-shaped status chips (`badge-season`, `badge-success`), and the active-page indicator in the desktop nav — echoing the circular moon-gates and gongs of Vietnamese temple architecture, where a true circle marks something as a distinct, symbolic object rather than a generic container.
 
 Everything else steps down: inputs and small controls at `rounded.sm` (8px), buttons at `rounded.md` (16px), cards and panels at `rounded.lg` (24px). Chips are the one deliberate exception to "chips follow control radius" — they use `rounded.full` specifically because a season badge or a success confirmation is meant to read as a small, complete object, the same symbolic register as the roundels.
 
@@ -226,27 +247,49 @@ Borders are 1px solid in `{colors.border}` at rest, 1px solid in `{colors.primar
 
 ## Components
 
-**Buttons.** `button-primary` (Deep Space Blue fill, paper text) is the general-purpose primary action — "Submit," "Learn more," "RSVP." `button-give` is chromatically and structurally identical in every way *except* color: Dusty Lavender fill, paper text (not ink — Dusty Lavender is dark enough that ink text falls below WCAG AA contrast) — and it is the **only** place the accent appears as a button. Never style a second button with the accent color; if something else needs to stand out, give it more space or move it higher on the page, not a second accent. `button-secondary` is text-on-paper with a `{colors.primary}` 1px border (described here since `borderColor` isn't a tokenizable sub-token) — used for "Cancel" and secondary navigation actions.
+**Buttons.** `button-primary` (Deep Space Blue fill, white text) is the general-purpose primary action — "Submit," "Learn more," "RSVP." `button-give` is chromatically and structurally identical in every way *except* color: gold fill, white text — and it is the **only** place the accent appears as a button. Never style a second button with the accent color; if something else needs to stand out, give it more space or move it higher on the page, not a second accent. `button-secondary` is text-on-paper with a `{colors.primary}` 1px border (described here since `borderColor` isn't a tokenizable sub-token) — used for "Cancel" and secondary navigation actions.
 
-**Nav.** `nav-link-active` is a pill only because it is functioning as a status indicator (which link is current), consistent with the "circle = symbolic object" rule above — it is not a general button shape creeping back in.
+**Nav.** The header is a flat white bar. `nav-link-active` is a pale-blue pill only because it is functioning as a status indicator (which link is current), consistent with the "circle = symbolic object" rule above — it is not a general button shape creeping back in. On phones the same state is a pale-blue row in the menu.
 
-**Cards.** `neutral` fill, 24px radius, a 1px `border` hairline, no resting shadow — the tonal half-step plus the hairline is what separates a card from the page. Only a card that is itself a link takes the ink-tinted hover shadow; a static card never does, since the shadow would promise a click that isn't there. Used for genuinely discrete records: one event, one reflection preview, one ministry.
+**Cards.** White fill, 24px radius, a 1px `border` hairline, no resting shadow — white on warm paper plus the hairline is what separates a card from the page. Only a card that is itself a link takes the ink-tinted hover shadow; a static card never does, since the shadow would promise a click that isn't there. Used for genuinely discrete records: one event, one reflection preview, one ministry.
 
-**Inputs.** `surface` fill, 8px radius, `body-md` type at full size (people fill these out on phones, in dim rooms after a Sunday evening Mass — 16px avoids the mobile-Safari zoom-on-focus behavior that a smaller size triggers). `input-error` swaps text to `error` and must always ship with an inline message and the standard error icon — never a color change alone.
+**Inputs.** White fill with a `field-border` edge, 8px radius, `body-md` type at full size (people fill these out on phones, in dim rooms after a Sunday evening Mass — 16px avoids the mobile-Safari zoom-on-focus behavior that a smaller size triggers). `input-error` swaps text to `error` and must always ship with an inline message and the standard error icon — never a color change alone.
 
-**Badges.** `badge-season` marks a liturgical-season or festival highlight (accent-tinted, Dusty Lavender). `badge-success` marks a completed action (sage-filled). Both are pills, both are `label-caps` type, and both should be rare enough on a page that seeing one means something.
+**Badges.** `badge-season` marks a liturgical-season or festival highlight (gold tint, ink text). `badge-success` marks a completed action (sage-filled). Both are pills, both are `label-caps` type, and both should be rare enough on a page that seeing one means something.
 
-**Admin dashboard.** Every token above applies identically in `/admin/*`. The dashboard is not a separate visual product — the recent work to bring the admin forms in line with the public site's look is the correct direction and this file is what "in line" now means concretely.
+**Admin dashboard.** Every token above applies identically in `/admin/*`. The dashboard is not a separate visual product; it uses the same colours, type sizes and buttons. Its layout rules are in **Admin** below.
+
+## Admin
+
+The people who update the site are parish volunteers, often on a phone, often not technical. These rules come from the UI/UX Pro Max skill's guidance for admin tools (an app shell with a sidebar, a list with a toolbar, a detail form; confirm before destroying; say when something worked; empty states that say what to do) applied to them. Shared pieces live in `components/admin/AdminUI.tsx`.
+
+- **Its own frame.** The public header and footer are not shown under `/admin`. Desktop has a white left sidebar: logo and "Quản trị Website", one 48px row per section with an icon beside the word, then "Xem trang", the language switch, who is signed in, and "Đăng xuất". A red count beside "Tin nhắn" says how many messages wait for a reply.
+- **Signed in on the public site.** A thin dark-blue bar above the public header shows who is signed in, "Vào trang quản trị" and "Đăng xuất". These never go in the public menu itself: on a laptop it has no room for two more items, and its labels would wrap onto two lines.
+- **Phone tab bar.** Fixed at the bottom, 64px, at most five tabs so every label stays readable: Tổng quan, Sự kiện, Lời Chúa, Tin nhắn, and "Khác" (More), which opens a sheet with Hình ảnh, Ban mục vụ, the language switch and Đăng xuất. Never label it "Thêm": that word already means "Add" on every page.
+- **Dashboard first.** The overview opens with the two most common jobs as big cards ("Thêm sự kiện", "Viết bài Lời Chúa"), then four numbers (two per row on a phone), upcoming events and waiting messages.
+- **List first, form on demand.** A section opens on its list with one primary button at the top right ("Thêm sự kiện", "Viết bài mới"). The form opens only when adding or editing, with a "← Quay lại danh sách" link above it, and closes after saving. Never show an empty form above the list.
+- **Forms.** Group fields into cards (the basics; the text; the picture; links). Required fields say "(bắt buộc)" in words; optional sections say "Không bắt buộc". Each field has a visible label above it, a plain example as placeholder and, where the format matters, a hint under it ("Ví dụ: 5:00 PM"). Save and Cancel live in a bar that stays at the bottom of the screen while the form scrolls, Save on the right and widest on a phone. The save button names the result ("Đăng sự kiện", "Lưu thay đổi"), not "Submit".
+- **Unsaved work.** Leaving a form with changes (the back link, Cancel, reload, closing the tab) asks first.
+- **Filters, not buttons.** Two views of one list (Đang hiển thị / Lưu trữ; Chờ trả lời / Đã trả lời) are one segmented control with a count in each half, never two primary buttons.
+- **Rows.** On a desktop, a table with 15–17px text and real buttons for actions (`.btn-sm`, 44px). Below `lg`, each row becomes a card with its actions as full-width buttons. Dates are written out ("Thứ Năm, 24 tháng 12, 2026"), never `2026-12-24`.
+- **Destructive actions.** Archive and delete use `.btn-danger` (red text and edge on white) and always confirm in words that say what happens and whether it can be undone. Delete-forever and "remove a person" sit one step further away (in the archive tab, inside the edit form) than everyday actions.
+- **Feedback.** Every save, archive, restore, upload and delete ends with a short toast in the admin's language. Busy buttons show a spinner and say what they are doing ("Đang lưu...").
+- **Nothing on hover only.** Every action is visible without a mouse; a phone has no hover.
+- **Empty states.** Say what is missing and offer the next step as a button ("Chưa có sự kiện nào" + "Thêm sự kiện"). A search with no results offers "Xóa tìm kiếm".
 
 ## Do's and Don'ts
 
-- **Do** keep the Dusty Lavender accent (`tertiary`, #7F5A83) exclusively on the Give action and season badges. The moment it appears on a third kind of element, it stops reading as a deliberate accent and starts reading as "the site's purple."
+- **Do** keep the gold accent (`tertiary`, #8A5F14) exclusively on the Give action, season badges and the one signature rule. The moment it appears on another kind of element, it stops reading as a deliberate accent and starts reading as "the site's brown."
 - **Don't** put `rounded.full` on a button. Full circles are reserved for avatars, the logo, icon roundels, and status/season chips — a button that becomes a pill again is this design reverting to the system it replaced.
 - **Do** test any new typeface against `ẳ ữ ộ ế Đ` before adopting it, at the actual size and weight it will ship at. This system has exactly two vetted faces (Playfair Display, Be Vietnam Pro); a third needs to clear the same bar.
 - **Don't** add a resting shadow to a card, button, or section. Flat + hairline border is the system; shadow is reserved for the lightbox, dropdowns, and toasts, which are the only things actually floating above the page.
 - **Do** limit the vertical accent `divider-signature` rule to at most one per page. It's a landmark, not a decoration.
-- **Don't** introduce a second gray scale. Every neutral in this system traces back to the Cool-Steel-derived `slate-*` ramp — an ad-hoc hex or an unrelated gray next to them will look like a bug, not a choice.
+- **Don't** introduce a second gray scale. Every neutral in this system traces back to the warm `slate-*` ramp — an ad-hoc hex or an unrelated gray next to them will look like a bug, not a choice.
+- **Don't** set text in `slate-500` or lighter, or below 13px, and don't shrink a button below 48px to make a row fit — wrap the row or stack it instead.
+- **Don't** add an icon-only control where a word fits. If it must be icon-only, it needs an accessible name and a 44px target.
 - **Do** cap reflection and gospel-reading body text at ~68 characters measure.
 - **Don't** encode event status (cancelled, sold out, happening now) with color alone — pair it with a label or icon. Status should always be readable without relying on color perception at all.
 - **Do** hold the admin dashboard to the exact same tokens as the public site — same radius scale, same shadow rules, same type. It should never visibly diverge again.
 - **Don't** retire `.hover-lift` by deleting the class and leaving call sites broken — replace each usage with the plain color/border hover transition before removing it.
+- **Don't** put an always-open "add new" form above an admin list, or a page's save button in a separate card from its form. The list comes first; the form opens on demand and its save bar stays in view.
+- **Don't** reveal admin actions on hover only. Edit and delete must be visible buttons on every device.

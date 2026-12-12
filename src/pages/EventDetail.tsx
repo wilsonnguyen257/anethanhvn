@@ -157,9 +157,9 @@ export default function EventDetail() {
         <div className="container-xl">
           <Link
             to="/events"
-            className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors mb-8"
+            className="inline-flex items-center gap-2 min-h-11 -ml-1 px-1 rounded-lg text-base font-semibold text-brand-600 hover:underline underline-offset-4 mb-6"
           >
-            ‹ {t('events.back_to_events')}
+            <span aria-hidden="true">←</span> {t('events.back_to_events')}
           </Link>
 
           <div className="max-w-2xl mx-auto flex flex-col items-center gap-4">

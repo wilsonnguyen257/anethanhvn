@@ -18,7 +18,7 @@ export default function About() {
       <section className="pt-16 pb-2 text-center">
         <div className="container-xl">
           <h1 className="h1 !text-4xl md:!text-5xl">{t('about.title')}</h1>
-          <p className="mt-4 text-slate-600 max-w-xl mx-auto leading-relaxed">{t('about.welcome')}</p>
+          <p className="page-lede">{t('about.welcome')}</p>
         </div>
       </section>
 

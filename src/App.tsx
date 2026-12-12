@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, useLocation } from "react-router-dom";
 import { LanguageProvider } from "./contexts/LanguageContext";
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
@@ -41,6 +41,11 @@ const LoadingFallback = () => (
 );
 
 export default function App() {
+  // The admin area draws its own frame (sidebar on desktop, tab bar on a
+  // phone), so the public header and footer would only be a second menu.
+  const { pathname } = useLocation();
+  const isAdmin = pathname === '/admin' || pathname.startsWith('/admin/');
+
   return (
     <ErrorBoundary>
       <HelmetProvider>
@@ -48,7 +53,7 @@ export default function App() {
           <div className="flex min-h-screen flex-col">
             <ScrollToTop />
             <Toaster position="top-center" />
-            <Navbar />
+            {!isAdmin && <Navbar />}
           <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">
             <Suspense fallback={<LoadingFallback />}>
               <Routes>
@@ -87,7 +92,7 @@ export default function App() {
               </Routes>
           </Suspense>
         </main>
-        <Footer />
+        {!isAdmin && <Footer />}
           </div>
         </LanguageProvider>
       </HelmetProvider>

@@ -85,7 +85,7 @@ export default function Events() {
       <section className="pt-16 pb-10 text-center">
         <div className="container-xl">
           <h1 className="h1 !text-4xl md:!text-5xl">{t('events.title')}</h1>
-          <p className="mt-4 text-slate-600 max-w-lg mx-auto leading-relaxed">{t('events.subtitle')}</p>
+          <p className="page-lede">{t('events.subtitle')}</p>
         </div>
       </section>
 
@@ -167,7 +167,7 @@ export default function Events() {
                       <h3 className="font-serif text-lg font-bold text-slate-900 group-hover:text-brand-600 transition-colors leading-snug">
                         {event.name[language] || event.name.vi}
                       </h3>
-                      <p className="nums-lining text-xs text-slate-600">
+                      <p className="nums-lining text-sm text-slate-600">
                         {parseEventDate(event.date).toLocaleDateString(language === 'vi' ? 'vi-VN' : 'en-US', { weekday: 'short', day: '2-digit', month: 'short' })} · {event.time} · {event.location}
                       </p>
                       {event.content && (

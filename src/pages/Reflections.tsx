@@ -77,7 +77,7 @@ export default function Reflections() {
       <section className="pt-16 pb-2 text-center">
         <div className="container-xl">
           <h1 className="h1 !text-4xl md:!text-5xl">{t('reflections.title')}</h1>
-          <p className="mt-4 text-slate-600 max-w-lg mx-auto">{t('reflections.subtitle')}</p>
+          <p className="page-lede">{t('reflections.subtitle')}</p>
         </div>
       </section>
 

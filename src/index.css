@@ -3,14 +3,14 @@
 @tailwind utilities;
 
 
-/* App base styles — Anê Thành design system (cool palette v2). See DESIGN.md. */
+/* App base styles — Anê Thành design system (v3, "easy to read"). See DESIGN.md. */
 :root {
   color-scheme: light;
   scroll-behavior: smooth;
 }
 
 body {
-  @apply bg-surface text-slate-700 font-sans antialiased;
+  @apply bg-surface text-base text-slate-800 font-sans antialiased;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   font-feature-settings: 'kern' 1, 'liga' 1;
@@ -41,9 +41,9 @@ h1 {
   @apply text-slate-600;
 }
 
-/* Input fields */
+/* Input fields: white on the warm paper, so a field reads as a place to type. */
 input, textarea, select {
-  @apply bg-surface text-slate-900;
+  @apply bg-white text-slate-900;
 }
 
 /* Focus states */
@@ -67,8 +67,14 @@ input:focus, textarea:focus, select:focus {
   /* badge-season (DESIGN.md): the accent's second and only other job — a
      liturgical-season chip. Pill, label-caps type, ink on the subtle tint. */
   .badge-season {
-    @apply inline-flex items-center rounded-full bg-accent-200 px-3 py-1 text-xs font-semibold uppercase tracking-[0.1em] text-slate-900;
+    @apply inline-flex items-center rounded-full bg-accent-200 px-3 py-1 text-xs font-semibold uppercase tracking-[0.08em] text-slate-900;
   }
+}
+
+/* The sentence under a page title: full ink, one step larger than body,
+   never grey — it's the first thing a visitor reads on the page. */
+.page-lede {
+  @apply mt-4 mx-auto max-w-xl text-lg leading-relaxed text-slate-800 text-pretty;
 }
 
 /* Playfair's default figures are old-style (they sink below the baseline);
@@ -78,43 +84,54 @@ input:focus, textarea:focus, select:focus {
 }
 
 /* Buttons: moderate rounded rectangles, one crisp accent, no bounce — a
-   color/border transition is the only motion. Full circles are reserved for
-   avatars, the logo mark, icon roundels, and status/season chips — not
-   buttons. This is the system's biggest structural break from the previous
-   pill-everything treatment; see DESIGN.md § Shapes. */
+   color/border transition is the only motion. At least 48px tall with 16px
+   type, so they're easy to see and hard to miss with a thumb. Full circles
+   are reserved for avatars, the logo mark, icon roundels, and status/season
+   chips — not buttons; see DESIGN.md § Shapes. */
 .btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3 text-[15px] font-semibold font-sans transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none;
+  @apply inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3 min-h-12 text-base font-semibold font-sans leading-tight transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none;
 }
 
 .btn-primary {
-  @apply bg-brand-600 text-surface hover:bg-brand-700 active:bg-brand-800;
+  @apply bg-brand-600 text-white hover:bg-brand-700 active:bg-brand-800;
 }
 
 /* button-secondary (DESIGN.md): paper fill, primary-blue border and text. */
 .btn-outline {
-  @apply border border-brand-600 bg-surface text-brand-600 hover:bg-brand-50 active:bg-brand-100;
+  @apply border border-brand-600 bg-white text-brand-600 hover:bg-brand-50 active:bg-brand-100;
 }
 
-/* The one accent-colored button in the system: the Give/donate action. Never
-   use accent-* on a second button — if something else needs to stand out,
-   give it more space, not a second accent. Light text, not ink — Dusty
-   Lavender is dark enough that ink text falls below WCAG AA contrast
-   (caught by `npx @google/design.md lint DESIGN.md`); surface text clears
-   AA with room to spare at every step from rest to active. */
+/* The one accent-colored button in the system: the Give/donate action, in
+   liturgical gold. Never use accent-* on a second button — if something
+   else needs to stand out, give it more space, not a second accent. White
+   text: 5.6:1 at rest, more on hover and press. */
 .btn-give {
-  @apply bg-accent-400 text-surface hover:bg-accent-500 active:bg-accent-600;
+  @apply bg-accent-400 text-white hover:bg-accent-500 active:bg-accent-600;
 }
 
-/* Cards: flat neutral surfaces with a hairline border and no shadow at rest.
-   Only cards that are links get the ink-tinted hover shadow — on a static
-   card it would falsely suggest the card is clickable. */
+/* Smaller buttons for rows and toolbars (admin): still 44px tall, the
+   smallest comfortable touch target. */
+.btn-sm {
+  @apply min-h-11 px-4 py-2 text-[15px];
+}
+
+/* Destructive actions (archive, delete): red text on white with a red
+   edge, so they read as "careful" without shouting. Always confirmed. */
+.btn-danger {
+  @apply border border-red-300 bg-white text-red-700 hover:bg-red-50 hover:border-red-400 active:bg-red-100;
+}
+
+/* Cards: white on the warm paper with a hairline border and no shadow at
+   rest. Only cards that are links get the ink-tinted hover shadow and a
+   blue border — on a static card it would falsely suggest a click. */
 .card {
-  @apply rounded-2xl border border-slate-200/80 bg-slate-100 p-6 transition-shadow duration-300;
+  @apply rounded-2xl border border-slate-200 bg-white p-6 transition-[box-shadow,border-color] duration-200;
 }
 
 a.card:hover,
 button.card:hover {
-  box-shadow: 0 2px 8px rgba(2, 2, 2, 0.08);
+  border-color: theme('colors.brand.300');
+  box-shadow: 0 2px 8px rgba(28, 26, 23, 0.08);
 }
 
 .h1 {
@@ -134,7 +151,7 @@ button.card:hover {
   @apply text-slate-600;
 }
 
-/* The signature layout device: a 2px vertical Dusty Lavender rule marking
+/* The signature layout device: a 2px vertical gold rule marking
    one major transition per page. At most one per page; more than that turns
    a landmark into wallpaper. See DESIGN.md § Layout. */
 .rule-signature {
@@ -257,4 +274,13 @@ button:focus-visible {
 /* Focus ring for accessibility */
 .focus-ring {
   @apply focus:outline-none focus:ring-2 focus:ring-brand-600 focus:ring-offset-2;
+}
+
+/* Form fields need an edge you can see: 3:1 against white and paper (WCAG
+   1.4.11). Most fields in the app were drawn with the hairline
+   border-slate-200/300, which is nearly invisible; this out-ranks those two
+   utilities only, so error (red) and focus borders still apply. */
+:is(input, textarea, select).border-slate-200,
+:is(input, textarea, select).border-slate-300 {
+  border-color: theme('colors.slate.500');
 }
